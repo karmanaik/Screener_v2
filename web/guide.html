@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#eceff1">
+<title>How It Works · India Equity Screener</title><link rel="stylesheet" href="../ui.css"><script src="../assets/common.js"></script>
+<style>.step{display:grid;gap:10px}.st-card{border-left:4px solid var(--acc);padding:12px 14px;background:var(--card);border-radius:var(--r);border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}.st-card h3{font-size:15px;margin:0 0 4px}.st-card p{margin:0;color:var(--mut);font-size:13px}.pill-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sec-grid{display:grid;gap:10px}@media(min-width:760px){.sec-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style></head><body>
+<div class="shell nosd"><main>
+<header class="top">
+<div><h1>How It Works</h1><div class="sub small">Plain-English guide to how stocks are screened, ranked, sized, and paper-traded across every workspace.</div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" href="../technical/" style="text-decoration:none">Open Technical</a><a class="btn" href="../fundamental/" style="text-decoration:none">Open Fundamental</a></div>
+</header>
+<div id="gs"></div>
+
+<nav class="tabs" id="tabs">
+<button data-v="tech" class="on">1. Technical Screener (V4-B)</button>
+<button data-v="bot">2. Trade Bot &amp; Risk Rules</button>
+<button data-v="fund">3. Fundamental Screener (V1.5-Clean)</button>
+<button data-v="sectors">4. 24-Sector Rotation</button>
+<button data-v="trades">5. Trade Panel (Confluence)</button>
+</nav>
+
+<section class="view on" id="v-tech">
+<div class="card" style="margin-bottom:12px">
+<h2>How the Technical Screener (V4-B) Picks &amp; Ranks Stocks</h2>
+<p class="sub small" style="margin-top:0">Validated over 9 years of NSE history (2017–2026) across bull, crash, and sideways markets. Instead of chasing stocks that already jumped today, V4-B looks for <b>market leaders taking a short breather</b> inside a healthy market.</p>
+<div class="step" style="margin-top:12px">
+<div class="st-card"><h3>Step 1 · Universe &amp; Liquidity Filter</h3><p>Scans NSE equities with market cap <b>≥ ₹5,000 Cr</b> and at least 210 trading days of clean history. To enter the Priority shortlist, a stock must trade at least <b>₹10 Cr/day</b> (20-day average turnover) so orders fill without slippage.</p></div>
+<div class="st-card"><h3>Step 2 · Market Health Gate (NIFTY Regime + Breadth)</h3><p>New Priority signals only unlock when <b>two market-wide safety switches are ON</b>: (1) <b>NIFTY 50 &gt; EMA50</b> (with EMA20 ≥ EMA50) and (2) <b>Universe Breadth ≥ 45%</b> of stocks above their 50-day EMA. In bear markets or narrow chop, the screener protects capital by holding back new entries.</p></div>
+<div class="st-card"><h3>Step 3 · Cross-Sectional Leadership (Top 25% Sharpe-Momentum)</h3><p>Every stock is ranked against the entire NSE universe using <b>126-day Sharpe-weighted momentum</b> (6-month return divided by volatility). Only smooth, institutional-grade leaders in the <b>Top 25% (≥ 75th percentile)</b> qualify — cutting out erratic, high-beta whipsaws.</p></div>
+<div class="st-card"><h3>Step 4 · Anti-Chasing Setup Detection</h3><p>Rather than buying stretched breakouts, V4-B rewards two high-expectancy pre-move setups: <b>Leader RSI(2) Dip</b> (a top leader with 2-day RSI ≤ 20 and a quiet 3-day pullback on low volume) and <b>Quiet Leader Pullback</b> (pullback near EMA20 with 5-day volume drying up vs 20-day average). Stocks extended &gt;7.5% above EMA20 or with RSI(14) &gt; 72 are penalized.</p></div>
+<div class="st-card"><h3>Step 5 · Risk, Volatility, Earnings &amp; Sector Guards</h3><p>Every candidate must pass three final shields: (1) <b>Volatility Cap</b>: daily ATR% ≤ 5.5% (no wild lottery stocks), (2) <b>Earnings Blackout</b>: blocked if quarterly results are within <b>3 days</b>, and (3) <b>Sector Diversity Cap</b>: maximum <b>2 Priority picks per detailed Indian sector</b> so your shortlist never piles into one crowded theme.</p></div>
+<div class="st-card"><h3>Step 6 · Final Priority Bands</h3><p>Each stock receives both a classic <b>Book Score (0–10)</b> and an anti-chasing <b>Priority Score (0–100)</b>, sorting into three clear bands:</p>
+<div class="pill-row"><span class="badge ok">Priority (≥ 78 + all gates passed)</span><span class="badge warn">Qualified watch (strong trend, awaiting dip/gate)</span><span class="badge">Not shortlisted</span></div></div>
+</div>
+</div>
+</section>
+
+<section class="view" id="v-bot">
+<div class="card" style="margin-bottom:12px">
+<h2>How the Auto Trade Bot &amp; Position Calculator Work</h2>
+<p class="sub small" style="margin-top:0">The Paper-Trading Bot runs automatically after every final EOD scan (18:30 IST) to forward-validate V4-B in real time with realistic costs and zero hindsight.</p>
+<div class="sec-grid" style="margin-top:12px">
+<div class="st-card"><h3>Strictly Causal t+1 Open Execution</h3><p>Signals generated at today's close are queued for <b>tomorrow's market Open</b>. If a stock gaps up more than <b>+1.5%</b> above its signal close (<code>Max Entry</code>), the bot skips the order and logs it in the Audit tab — never chasing gap-ups.</p></div>
+<div class="st-card"><h3>Position Sizing (1% Risk vs 15% Cap)</h3><p>For every trade, share quantity is the smaller of: (a) <b>1.0% of equity ÷ (2.5 × ATR14)</b> so a stop-out loses at most 1% of capital, or (b) <b>15% max weight</b> per stock across up to <b>10 slots</b> (max 2 per detailed sector).</p></div>
+<div class="st-card"><h3>4-Layer Exit Engine</h3><p>1. <b>Initial Stop</b>: 2.5× ATR(14) below entry.<br>2. <b>Chandelier Trail</b>: ratchets up at Highest Close − 3.0× ATR(14) to lock in trends.<br>3. <b>Trend Break</b>: Close &lt; EMA50 exits at next Open.<br>4. <b>Time Cap</b>: 40 trading days max hold.</p></div>
+<div class="st-card"><h3>Portfolio Drawdown Circuit Breaker</h3><p>If live portfolio equity falls <b>≥ 10% below its peak</b>, the bot automatically switches to <b>THROTTLED</b> mode — halving risk per trade to <b>0.5%</b> and trimming max weight to <b>10%</b> until equity recovers within <b>-5%</b> of peak.</p></div>
+<div class="st-card"><h3>Costs &amp; Idle Cash Sweep</h3><p>Every trade deducts <b>25 bps round-trip</b> (12.5 bps per leg for brokerage, STT, and slippage). Uninvested cash earns a simulated <b>6.0% p.a.</b> liquid ETF sweep, displayed separately from Pure Trading Return so you can inspect both.</p></div>
+<div class="st-card"><h3>Position Sizing Calculator</h3><p>Use the <a href="../calculator/">Position Calculator</a> before placing any manual trade. Pick a stock from the latest scan (or enter custom numbers) to get exact share count, stop price, 1R/2R/3R targets, and live PASS/BLOCK rule checks.</p></div>
+</div>
+</div>
+</section>
+
+<section class="view" id="v-fund">
+<div class="card" style="margin-bottom:12px">
+<h2>How the Fundamental Screener Works (V1.5-Clean · Independent Workspace)</h2>
+<p class="sub small" style="margin-top:0">Kept strictly separate from Technical so short-term price action never distorts long-term business quality. Backtested with a 90-day reporting lag across NSE equities (&gt; ₹5,000 Cr), <b>V1.5-Clean</b> scores every company across <b>6 absolute pillars (0–100 each)</b> and re-normalizes over available data so missing Yahoo Finance fields never impose a 0-point penalty:</p>
+<div class="sec-grid" style="margin-top:12px">
+<div class="st-card"><h3>1. Value &amp; Safety (15%)</h3><p>Absolute P/E, P/E × P/B (Graham discipline), Current Ratio, Debt-to-Equity (normalized from balance-sheet totals), multi-year profit consistency, and dividend yield.</p></div>
+<div class="st-card"><h3>2. GARP (15%)</h3><p>Growth at a Reasonable Price: PEG ratio, Peter Lynch ratio (Growth + Yield ÷ P/E), balance-sheet net cash, and inventory discipline.</p></div>
+<div class="st-card"><h3>3. Quality Growth (15%)</h3><p>Multi-year revenue CAGR, operating &amp; net profit margins, Return on Equity (ROE), self-funding Free Cash Flow, and low share dilution.</p></div>
+<div class="st-card"><h3>4. Intrinsic Valuation (20%)</h3><p>Fair apples-to-apples scale (no unreciprocated bank bonus): ROE-to-P/B efficiency, EV/Sales vs Margin, EV/EBITDA vs ROIC, and 5-year FCF DCF (with FCF yield fallback, or Justified P/B for financials).</p></div>
+<div class="st-card"><h3>5. Economic Moat (20%)</h3><p>Sustained Return on Invested Capital (ROIC; ROA for banks), high ROE without excessive leverage, FCF margin, and gross/operating pricing power.</p></div>
+<div class="st-card"><h3>6. Forensic Health (15%)</h3><p>Starts at 100 and deducts for real red flags: weak OCF/NI, receivables spikes, inventory bloat, high accruals, margin drops, or dilution. Smart growth-CapEx check avoids false FCF flags on high-ROIC compounders, while Financials are checked for low ROA (&lt;0.8%), weak ROE (&lt;8%), high leverage (&gt;10x), and ROE deterioration.</p></div>
+</div>
+<div class="st-card" style="margin-top:10px"><h3>Diversified Top Picks (24-Sector Cap) &amp; Quality on Sale</h3><p>Individual stock scores remain pure and undistorted. On the Dashboard and Screener, toggle <b>Diversified (24-sector cap)</b> to view the top clean picks capped at <b>Max 25% Financials</b> and <b>Max 3 per Detailed Indian Sector</b>. Companies with Compounders ≥ 75, zero red flags, and ≥ 10% off 52-week highs are also tagged <b>Quality on Sale</b>.</p></div>
+</div>
+</section>
+
+<section class="view" id="v-sectors">
+<div class="card" style="margin-bottom:12px">
+<h2>24 Detailed Indian Market Sectors &amp; Rotation Quadrants</h2>
+<p class="sub small" style="margin-top:0">Standard global feeds lump 800+ Indian stocks into just 11 broad buckets (putting Defense, Shipping, Machinery, and EPC all inside "Industrials"). This platform classifies every stock into <b>24 granular Indian market sectors</b> (Banking, NBFC &amp; Credit, Capital Markets, Insurance, Defense, Capital Goods, EPC, Logistics, Pharma, Hospitals, Auto, Specialty Chemicals, Metals, Cement, IT, Electronics/EMS, Power &amp; Renewables, Oil &amp; Gas, FMCG, Retail/Hotels, Durables, Textiles, Real Estate, Telecom/Media).</p>
+<div class="sec-grid" style="margin-top:12px">
+<div class="st-card"><h3><span class="badge ok">Leading</span></h3><p><b>Avg 63d RS ≥ 1.0× NIFTY</b> AND <b>≥ 50% stocks above EMA50</b>. Institutional money is actively flowing here — best hunting ground for V4-B setups.</p></div>
+<div class="st-card"><h3><span class="badge warn">Improving</span></h3><p><b>Avg 63d RS &lt; 1.0× NIFTY</b> BUT <b>≥ 50% stocks above EMA50</b>. Early turnaround or rotation starting; watch for emerging leaders.</p></div>
+<div class="st-card"><h3><span class="badge warn">Weakening</span></h3><p><b>Avg 63d RS ≥ 1.0× NIFTY</b> BUT <b>&lt; 50% stocks above EMA50</b>. Past winners losing internal breadth; tighten stops and avoid fresh chasing.</p></div>
+<div class="st-card"><h3><span class="badge bad">Lagging</span></h3><p><b>Avg 63d RS &lt; 1.0× NIFTY</b> AND <b>&lt; 50% stocks above EMA50</b>. Broad underperformance; technical setups here have lower follow-through.</p></div>
+</div>
+</div>
+</section>
+
+<section class="view" id="v-trades">
+<div class="card" style="margin-bottom:12px">
+<h2>How the Trade Panel Combines Technical (V4-B) &amp; Fundamental (V1.5-Clean)</h2>
+<p class="sub small" style="margin-top:0">Both screeners stay strictly independent when scoring stocks. The <b>Trade Panel</b> only brings their final outputs together at the end into four clear, rule-enforced action buckets:</p>
+<div class="sec-grid" style="margin-top:12px">
+<div class="st-card"><h3><span class="badge ok">BUY / STRONG BUY</span></h3><p>Requires <b>all 6 gates</b>: (1) Complete Fundamental score <b>≥ 65</b> with <b>0 red flags</b>, (2) Technical <b>V4-B Priority Eligible</b>, (3) Combined Confluence <b>≥ 75</b> (<b>≥ 84</b> = STRONG BUY), (4) <b>Market Gate OPEN</b> (NIFTY Bull + Breadth ≥ 45%), (5) <b>No 3-day Earnings Blackout</b>, and (6) <b>ATR% ≤ 5.5%</b>. Toggle <b>Diversified Buys</b> to cap at 2 per detailed sector &amp; 3 Financials.</p></div>
+<div class="st-card"><h3><span class="badge warn">WATCH (Near-Buy)</span></h3><p>Fundamentally strong &amp; clean (<b>≥ 65, 0 flags</b>), above <b>EMA50</b>, and Combined <b>≥ 68</b> — just waiting for one technical or market condition (a quiet dip, earnings blackout clearing, or breadth reopening). The <b>Why</b> column tells you the exact missing trigger.</p></div>
+<div class="st-card"><h3><span class="badge bad">SELL / AVOID</span></h3><p>Triggers when a confirmed technical downtrend (<b>Close &lt; EMA50, −DI &gt; +DI, ADX ≥ 20</b>) meets weak/flagged fundamentals (<b>Fund &lt; 60 or ≥ 1 flag</b>), OR severe forensic risk (<b>≥ 3 red flags</b>), OR broken trend with <b>Fund &lt; 40 / ≥ 2 flags</b>.</p></div>
+<div class="st-card"><h3>Rule-Enforced Execution &amp; Sizing</h3><p>Every Buy/Watch row shows <b>Entry</b>, <b>Max Entry (+1.5% gap-up skip cap)</b>, <b>2.5× ATR Stop</b>, <b>2R &amp; 3R targets</b>, and live <b>Qty · Alloc</b> capped at the smaller of <b>1% risk</b> or <b>15% max weight</b> (with a <b>Drawdown Throttle</b> toggle for 0.5% / 10%).</p></div>
+</div>
+</div>
+</section>
+</main></div>
+<script>
+(()=>{'use strict';
+function show(v){
+ document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+ document.querySelectorAll('#tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ window.scrollTo(0,0);
+ if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+}
+document.querySelectorAll('#tabs [data-v]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
+const h=location.hash.slice(1);if(['tech','bot','fund','sectors','trades'].includes(h))show(h);
+})();
+</script></body></html>

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./app-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./app-icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Independent technical and fundamental research workspaces for Indian equities.">
+<title>India Equity Screener</title>
+<link rel="stylesheet" href="ui.css">
+<script src="assets/common.js"></script>
+<style>
+  .hero {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 20px 16px 44px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  @media (max-width: 920px) { .hero-grid { grid-template-columns: 1fr; } }
+  .hero-main {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .hero-main h1 { font-size: clamp(26px, 4vw, 34px); margin-top: 4px; }
+  .hero-desc { margin: 6px 0 0; color: var(--mut); max-width: 56ch; font-size: 13.5px; }
+  .hero-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .ws-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 720px) { .ws-grid { grid-template-columns: 1fr; } }
+  .ws-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 18px;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 150ms ease-out, background-color 150ms ease-out;
+  }
+  .ws-card:hover { border-color: var(--acc); background: var(--card2); }
+  .ws-card h2 { font-size: 15.5px; margin-bottom: 4px; }
+  .ws-card .sub { font-size: 12.5px; }
+  .ws-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: var(--r-sm);
+    background: var(--acc2);
+    color: var(--acc);
+    white-space: nowrap;
+  }
+  .snap-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+</style>
+</head>
+<body>
+<main class="hero">
+  <div class="hero-grid">
+    <section class="card hero-main" aria-labelledby="homeTitle">
+      <div>
+        <div class="kick">India Equity Research · 809 NSE Stocks · 24 Sectors</div>
+        <h1 id="homeTitle">India Equity Screener</h1>
+        <p class="hero-desc">Independent Technical V4-B momentum and Fundamental V1.5-Clean forensics unified in one institutional research workspace.</p>
+      </div>
+
+      <div id="gs"></div>
+
+      <div class="hero-acts">
+        <a class="btn pri" href="./trades/" style="text-decoration:none">Trade Signals</a>
+        <a class="btn" href="./reports/" style="text-decoration:none">Market Reports</a>
+        <a class="btn" href="./compare/" style="text-decoration:none">Peer Compare</a>
+        <a class="btn" href="./guide/" style="text-decoration:none">How it works</a>
+        <button class="btn" id="install" type="button" hidden>Install App</button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Live market snapshot">
+      <div class="snap-head">
+        <div>
+          <h2 style="margin:0">Live Top Signals</h2>
+          <div class="small sub" id="snapMeta">Loading latest NSE build…</div>
+        </div>
+        <span class="badge" id="snapGate">—</span>
+      </div>
+      <div class="scroll">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th class="l" scope="col">Symbol</th>
+              <th class="l" scope="col">Signal</th>
+              <th scope="col">Fund</th>
+              <th scope="col">Tech</th>
+            </tr>
+          </thead>
+          <tbody id="snapRows">
+            <tr><td colspan="4" class="l mut">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="ws-grid" aria-label="Research workspaces">
+    <a class="card ws-card" href="./technical/">
+      <div><h2>Technical V4-B</h2><div class="sub">Sharpe-Mom percentile, RSI(2) dips, market breadth &amp; interactive charts</div></div>
+      <span class="ws-tag">V4-B</span>
+    </a>
+    <a class="card ws-card" href="./fundamental/">
+      <div><h2>Fundamental V1.5-Clean</h2><div class="sub">Re-normalized 4-pillar score, growth-CapEx FCF &amp; Financial forensics</div></div>
+      <span class="ws-tag">V1.5</span>
+    </a>
+    <a class="card ws-card" href="./trades/">
+      <div><h2>Trade Signals</h2><div class="sub">Confluence V2 BUY / STRONG BUY / WATCH, ATR stops, 2R/3R &amp; 15% cap sizing</div></div>
+      <span class="ws-tag">Confluence</span>
+    </a>
+    <a class="card ws-card" href="./reports/">
+      <div><h2>Market Reports</h2><div class="sub">Market Pulse, Cap-Tier rotation, 24-sector quadrant &amp; Sweet-Spot matrix</div></div>
+      <span class="ws-tag">24 Sectors</span>
+    </a>
+    <a class="card ws-card" href="./bot/">
+      <div><h2>Trade Bot</h2><div class="sub">Auto paper-trading portfolio, t+1 Open fills, DD Throttle &amp; monthly heatmap</div></div>
+      <span class="ws-tag">Paper Bot</span>
+    </a>
+    <a class="card ws-card" href="./calculator/">
+      <div><h2>Position Calculator</h2><div class="sub">V4-B ATR risk sizing, 15% weight cap, DD Throttle &amp; pre-trade rule checks</div></div>
+      <span class="ws-tag">1% Risk</span>
+    </a>
+    <a class="card ws-card" href="./compare/">
+      <div><h2>Peer Compare</h2><div class="sub">Sticky-column 24-sector peer matrix, Confluence score &amp; head-to-head tally</div></div>
+      <span class="ws-tag">H2H</span>
+    </a>
+    <a class="card ws-card" href="./guide/">
+      <div><h2>How It Works</h2><div class="sub">Complete rules, walk-forward validation stats, regime logic &amp; risk guards</div></div>
+      <span class="ws-tag">Guide</span>
+    </a>
+  </section>
+</main>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js', { scope: './' }).catch(() => {}));
+  }
+  let dp = null;
+  const installBtn = document.getElementById('install');
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); dp = e; installBtn.hidden = false; });
+  installBtn.addEventListener('click', async () => {
+    if (!dp) return;
+    dp.prompt();
+    await dp.userChoice;
+    dp = null;
+    installBtn.hidden = true;
+  });
+  addEventListener('appinstalled', () => { installBtn.hidden = true; });
+
+  // Populate live top signals snapshot cleanly via DOM nodes
+  fetch('./trades/trades.json')
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      const tb = document.getElementById('snapRows');
+      const meta = document.getElementById('snapMeta');
+      const gate = document.getElementById('snapGate');
+      while (tb.firstChild) tb.removeChild(tb.firstChild);
+      const rows = data && Array.isArray(data.items) ? data.items : (data && Array.isArray(data.rows) ? data.rows : null);
+      if (!rows) {
+        meta.textContent = 'Run build to populate live signals';
+        return;
+      }
+      const mkt = data.market || data.market_regime || data.regime || {};
+      const isOpen = mkt.gate_open !== false;
+      gate.textContent = isOpen ? 'Gate OPEN' : 'Gate CLOSED';
+      gate.className = 'badge ' + (isOpen ? 'ok' : 'bad');
+
+      const buys = rows.filter(x => (x.sig || '').toLowerCase() === 'buy');
+      const totalBuys = (data.counts && data.counts.buy != null) ? data.counts.buy : buys.length;
+      meta.textContent = totalBuys + ' active BUY signals · ' + rows.length + ' tracked';
+      const show = (buys.length ? buys : rows).slice(0, 5);
+      show.forEach(r => {
+        const sym = r.sym || r.symbol || '';
+        const sigKey = (r.sig || '').toLowerCase();
+        const sigLabel = sigKey === 'buy' ? (r.strong ? 'STRONG BUY' : 'BUY') : (sigKey ? sigKey.toUpperCase() : '—');
+        const tr = document.createElement('tr');
+        tr.addEventListener('click', () => { location.href = './stock/?s=' + encodeURIComponent(sym); });
+        const tdSym = document.createElement('td');
+        tdSym.className = 'l';
+        const b = document.createElement('strong');
+        b.style.color = 'var(--acc)';
+        b.textContent = sym || '—';
+        tdSym.appendChild(b);
+        tr.appendChild(tdSym);
+
+        const tdSig = document.createElement('td');
+        tdSig.className = 'l';
+        const sp = document.createElement('span');
+        sp.className = 'badge ' + (sigKey === 'buy' ? 'buy' : sigKey === 'watch' ? 'warn' : sigKey === 'sell' ? 'sell' : '');
+        sp.textContent = sigLabel;
+        tdSig.appendChild(sp);
+        tr.appendChild(tdSig);
+
+        const tdF = document.createElement('td');
+        tdF.textContent = r.F != null ? Number(r.F).toFixed(1) : '—';
+        tr.appendChild(tdF);
+
+        const tdT = document.createElement('td');
+        tdT.textContent = r.P != null ? Number(r.P).toFixed(1) : '—';
+        tr.appendChild(tdT);
+
+        tb.appendChild(tr);
+      });
+    })
+    .catch(() => {
+      document.getElementById('snapMeta').textContent = 'Open Trade Signals to inspect live data';
+    });
+</script>
+</body>
+</html>

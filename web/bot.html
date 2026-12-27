@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#eceff1">
+<title>V4-B Trade Bot Dashboard</title><link rel="stylesheet" href="../ui.css"><script src="../assets/common.js"></script>
+<style>.hm-tbl th,.hm-tbl td{text-align:center;padding:7px 6px;font-size:12px}.hm-tbl td:first-child,.hm-tbl th:first-child{text-align:left;font-weight:750}</style></head><body>
+<div class="shell nosd"><main>
+<header class="top">
+<div><h1>V4-B Trade Bot</h1><div class="sub small" id="meta">Loading paper-trading state…</div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="../calculator/" style="text-decoration:none">Position Calculator</a><button class="btn" id="dlCsv">Export Trades CSV</button></div>
+</header>
+<div id="gs"></div>
+<nav class="tabs" id="tabs">
+<button data-v="overview" class="on">Overview</button>
+<button data-v="positions">Open Positions (<span id="cOpen">0</span>)</button>
+<button data-v="ledger">Trade Ledger (<span id="cClosed">0</span>)</button>
+<button data-v="analytics">Heatmap &amp; Attribution</button>
+<button data-v="audit">Skipped / Audit (<span id="cSkip">0</span>)</button>
+</nav>
+<div id="err" class="card" style="display:none;border-color:var(--bad)"></div>
+
+<section class="view on" id="v-overview">
+<div class="kpis">
+<div class="card kpi"><div class="l">Portfolio Equity</div><div class="v" id="kEq">—</div><div class="small mut" id="kRet">—</div></div>
+<div class="card kpi"><div class="l">Pure Trading Return</div><div class="v" id="kPure">—</div><div class="small mut" id="kAlpha">—</div></div>
+<div class="card kpi"><div class="l">Max DD · Sharpe</div><div class="v" id="kDd">—</div><div class="small mut" id="kSh">—</div></div>
+<div class="card kpi"><div class="l">Invested · Slots</div><div class="v" id="kInv">—</div><div class="small mut" id="kCash">—</div></div>
+</div>
+<div class="kpis">
+<div class="card kpi"><div class="l">Closed Trades</div><div class="v" id="kTrd">—</div><div class="small mut" id="kWr">—</div></div>
+<div class="card kpi"><div class="l">Profit Factor</div><div class="v" id="kPf">—</div><div class="small mut" id="kAvg">—</div></div>
+<div class="card kpi"><div class="l">Circuit Breaker</div><div class="v" id="kThr">—</div><div class="small mut" id="kThrSub">—</div></div>
+<div class="card kpi"><div class="l">Pending Next-Open</div><div class="v" id="kPend">—</div><div class="small mut" id="kUnreal">—</div></div>
+</div>
+
+<div class="card" style="margin-bottom:12px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+<h2 style="margin:0">Live Forward-Test Equity Curve (Paper Portfolio)</h2>
+<span class="small mut" id="eqNote">Updates automatically after each EOD technical screen</span>
+</div>
+<div id="eqChart" style="width:100%;height:300px"></div>
+<div id="eqEmpty" class="empty" style="display:none">Awaiting first EOD trading session to plot equity curve.</div>
+</div>
+
+<div class="grid2">
+<div class="card">
+<h2>Pending Next-Open Orders (t+1 Execution Queue)</h2>
+<div id="pendBuy"></div>
+<div id="pendSell" style="margin-top:10px"></div>
+</div>
+<div class="card">
+<h2>Active V4-B Execution Rules</h2>
+<div class="dg" id="rulesGrid"></div>
+</div>
+</div>
+</section>
+
+<section class="view" id="v-positions">
+<div class="card">
+<h2>Open Paper Positions</h2>
+<div class="scroll">
+<table class="tbl"><thead><tr>
+<th class="l">Symbol</th><th>Setup</th><th>Entry Date</th><th>Entry ₹</th><th>Last ₹</th><th>Qty</th><th>Weight</th><th>Unrealized P&amp;L</th><th>Active Stop</th><th>Hold</th><th class="hm">Detailed Sector</th>
+</tr></thead><tbody id="posRows"></tbody></table>
+</div>
+</div>
+</section>
+
+<section class="view" id="v-ledger">
+<div class="card">
+<h2>Closed Trade Ledger (Net of 25 bps Round-Trip Cost)</h2>
+<div class="scroll">
+<table class="tbl"><thead><tr>
+<th class="l">Symbol</th><th>Setup</th><th>Entry</th><th>Exit</th><th>Entry ₹</th><th>Exit ₹</th><th>Qty</th><th>Net P&amp;L</th><th>Return</th><th>Hold</th><th>Exit Reason</th>
+</tr></thead><tbody id="trdRows"></tbody></table>
+</div>
+</div>
+</section>
+
+<section class="view" id="v-analytics">
+<div class="card" style="margin-bottom:12px">
+<h2>Monthly Returns Heatmap (%)</h2>
+<div class="scroll">
+<table class="tbl hm-tbl"><thead><tr>
+<th>Year</th><th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th><th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th><th>YTD</th>
+</tr></thead><tbody id="hmRows"></tbody></table>
+</div>
+</div>
+
+<div class="card" style="margin-bottom:12px">
+<h2>Market Regime Attribution</h2>
+<div class="dg" id="regGrid"></div>
+</div>
+
+<div class="grid2">
+<div class="card">
+<h2>Exit-Reason Attribution</h2>
+<div class="scroll">
+<table class="tbl"><thead><tr><th class="l">Exit Reason</th><th>Trades</th><th>Win%</th><th>Avg Ret</th><th>Hold</th><th>Net P&amp;L</th></tr></thead><tbody id="exRows"></tbody></table>
+</div>
+</div>
+<div class="card">
+<h2>Sector Attribution (Detailed Indian Sectors)</h2>
+<div class="scroll">
+<table class="tbl"><thead><tr><th class="l">Sector</th><th>Trades</th><th>Win%</th><th>Avg Ret</th><th>Net P&amp;L</th></tr></thead><tbody id="secAttrRows"></tbody></table>
+</div>
+</div>
+</div>
+</section>
+
+<section class="view" id="v-audit">
+<div class="card">
+<h2>Skipped &amp; Blocked Orders Audit Log</h2>
+<div class="scroll">
+<table class="tbl"><thead><tr>
+<th class="l">Date</th><th class="l">Symbol</th><th>Signal Close</th><th>Next Open</th><th class="l">Reason</th>
+</tr></thead><tbody id="skipRows"></tbody></table>
+</div>
+</div>
+</section>
+</main></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=2)=>v==null||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const inr=(v,d=0)=>v==null||!Number.isFinite(Number(v))?'—':'₹'+fmt(v,d);
+const pct=(v,d=2,sign=true)=>v==null||!Number.isFinite(Number(v))?'—':`<span class="${Number(v)>=0?'pos':'neg'}">${sign&&Number(v)>0?'+':''}${fmt(v,d)}%</span>`;
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200)};
+let S=null,chart=null;
+
+function show(v){
+ document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+ document.querySelectorAll('#tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ window.scrollTo(0,0);
+ if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+}
+document.querySelectorAll('#tabs [data-v]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
+
+function cellBg(v){
+ if(v==null)return '';
+ const x=Number(v),a=Math.min(0.65,0.12+Math.abs(x)*0.06);
+ return x>=0?`background:rgba(45,127,85,${a.toFixed(2)})`:`background:rgba(180,71,63,${a.toFixed(2)})`;
+}
+
+function renderChart(curve,initCap){
+ const el=$('eqChart'),emp=$('eqEmpty');
+ if(!curve||!curve.length||!window.LightweightCharts){el.style.display='none';emp.style.display='block';return}
+ el.style.display='block';emp.style.display='none';el.innerHTML='';
+ const dark=getComputedStyle(document.documentElement).colorScheme==='dark';
+ chart=LightweightCharts.createChart(el,{
+  width:el.clientWidth||600,height:300,
+  layout:{background:{color:'transparent'},textColor:dark?'#8b96a2':'#64717e'},
+  grid:{vertLines:{color:dark?'#2d353e':'#e2e6ea'},horzLines:{color:dark?'#2d353e':'#e2e6ea'}},
+  rightPriceScale:{borderVisible:false},timeScale:{borderVisible:false}
+ });
+ const sEq=chart.addSeries(LightweightCharts.AreaSeries,{lineColor:'#2d7f55',topColor:'rgba(45,127,85,0.28)',bottomColor:'rgba(45,127,85,0.02)',lineWidth:2,title:'Bot Equity'});
+ sEq.setData(curve.map(p=>({time:p.date,value:Number(p.equity)})));
+ const sPure=chart.addSeries(LightweightCharts.LineSeries,{color:'#3f6fae',lineWidth:1.5,lineStyle:2,title:'Ex-Sweep'});
+ sPure.setData(curve.map(p=>({time:p.date,value:Number(p.equity_ex_sweep??p.equity)})));
+ const firstN=curve.find(p=>p.nifty_close!=null)?.nifty_close;
+ if(firstN){
+  const sN=chart.addSeries(LightweightCharts.LineSeries,{color:'#85671c',lineWidth:1.5,title:'NIFTY 50'});
+  sN.setData(curve.filter(p=>p.nifty_close!=null).map(p=>({time:p.date,value:Number(initCap)*(Number(p.nifty_close)/Number(firstN))})));
+ }
+ chart.timeScale().fitContent();
+ addEventListener('resize',()=>{if(chart&&el.clientWidth)chart.applyOptions({width:el.clientWidth})});
+}
+
+function render(s){
+ S=s;const st=s.stats||{},cfg=s.config||{},an=s.analytics||{};
+ const open=s.open_positions||[],closed=s.closed_trades||[],skip=s.skipped_orders||[];
+ const pBuy=s.pending_entries||[],pSell=s.pending_exits||[];
+ const thr=Boolean(s.drawdown_throttle_active);
+ const reg=s.market_regime_bull==null?'':` · <span class="badge ${s.market_regime_bull?'ok':'bad'}">NIFTY ${s.market_regime_bull?'Bull':'Bear/Chop'}</span>`;
+ const br=s.universe_breadth_ema50_pct==null?'':` <span class="badge ${Number(s.universe_breadth_ema50_pct)>=45?'ok':'warn'}">Breadth ${fmt(s.universe_breadth_ema50_pct,1)}% &gt; EMA50</span>`;
+ const tb=` <span class="badge ${thr?'bad':'ok'}">${thr?'THROTTLED ('+fmt(s.effective_risk_pct,2)+'% risk)':'Risk Normal ('+fmt(s.effective_risk_pct??cfg.risk_pct_per_trade??1,2)+'%)'}</span>`;
+ $('meta').innerHTML=`Last market day: <b>${esc(s.last_processed_date||'Awaiting first run')}</b> · Initial ${inr(cfg.initial_capital_inr||1e6)}${reg}${br}${tb}`;
+ $('cOpen').textContent=open.length;$('cClosed').textContent=closed.length;$('cSkip').textContent=skip.length;
+
+ $('kEq').textContent=inr(st.equity_inr);
+ $('kRet').innerHTML=`Total ${pct(st.total_return_pct)} · CAGR ${st.cagr_pct==null?'—':pct(st.cagr_pct)}`;
+ $('kPure').innerHTML=pct(st.total_return_ex_sweep_pct);
+ $('kAlpha').innerHTML=`vs NIFTY ${st.nifty_return_pct==null?'—':pct(st.nifty_return_pct)} · Alpha ${st.alpha_vs_nifty_pct==null?'—':pct(st.alpha_vs_nifty_pct)}`;
+ $('kDd').innerHTML=`<span class="neg">${fmt(st.max_drawdown_pct,2)}%</span>`;
+ $('kSh').textContent=`Sharpe ${st.sharpe_ratio==null?'—':fmt(st.sharpe_ratio,2)} · Calmar ${st.calmar_ratio==null?'—':fmt(st.calmar_ratio,2)}`;
+ $('kInv').textContent=`${fmt(st.invested_pct,1)}% · ${open.length}/${cfg.max_slots||10}`;
+ $('kCash').textContent=`Cash ${inr(s.cash_inr)} · Sweep +${inr(st.cash_sweep_earned_inr)}`;
+ $('kTrd').textContent=fmt(st.total_trades,0);
+ $('kWr').textContent=`Win rate ${st.win_rate_pct==null?'—':fmt(st.win_rate_pct,1)+'%'} (${st.winning_trades||0}W / ${st.losing_trades||0}L)`;
+ $('kPf').textContent=st.profit_factor==null?'—':fmt(st.profit_factor,2);
+ $('kAvg').innerHTML=`Avg trade ${st.avg_trade_pct==null?'—':pct(st.avg_trade_pct)} · Hold ${st.avg_hold_days==null?'—':fmt(st.avg_hold_days,1)+'d'}`;
+ $('kThr').innerHTML=thr?'<span class="neg">THROTTLED</span>':'<span class="pos">NORMAL</span>';
+ $('kThrSub').textContent=`DD ${fmt(s.current_drawdown_pct??0,2)}% · Risk ${fmt(s.effective_risk_pct??1,2)}% · Cap ${fmt(s.effective_max_weight_pct??15,0)}%`;
+ $('kPend').textContent=`${pBuy.length} buy · ${pSell.length} sell`;
+ $('kUnreal').innerHTML=`Unrealized ${st.unrealized_pnl_inr==null?'—':`<span class="${st.unrealized_pnl_inr>=0?'pos':'neg'}">${inr(st.unrealized_pnl_inr)}</span>`}`;
+
+ renderChart(s.equity_curve||[],cfg.initial_capital_inr||1e6);
+
+ $('pendBuy').innerHTML=pBuy.length
+  ?`<div class="small mut" style="margin-bottom:6px">Queued Buys (fill at next Open if ≤ Max Entry)</div><div class="list">`+pBuy.map(o=>`<a class="item" style="text-decoration:none;color:inherit" href="../stock/?s=${encodeURIComponent(o.symbol.replace(/\.NS$/,''))}"><span><span class="n">${esc(o.symbol)}</span><br><span class="mut small">${esc(o.setup)} · ${esc(o.sector||'')} · Max ₹${fmt(o.max_entry_price)}</span></span><span class="badge ok">BUY · ${fmt(o.priority_score,1)}</span></a>`).join('')+'</div>'
+  :'<div class="small mut">No queued buys for next open.</div>';
+ $('pendSell').innerHTML=pSell.length
+  ?`<div class="small mut" style="margin-bottom:6px">Queued Sells (fill at next Open)</div><div class="list">`+pSell.map(o=>`<a class="item" style="text-decoration:none;color:inherit" href="../stock/?s=${encodeURIComponent(o.symbol.replace(/\.NS$/,''))}"><span><span class="n">${esc(o.symbol)}</span><br><span class="mut small">${esc(o.reason)}</span></span><span class="badge bad">SELL</span></a>`).join('')+'</div>'
+  :'<div class="small mut">No queued EOD exits for next open.</div>';
+
+ const rules=[
+  ['Strategy','V4-B Quant Pre-Move'],['Max Slots',`${cfg.max_slots||10} positions`],
+  ['Risk / Trade',`${cfg.risk_pct_per_trade||1}% (0.5% if DD ≤ -10%)`],['Max Weight',`${cfg.max_position_weight_pct||15}% (${cfg.drawdown_throttle_weight_cap_pct||10}% throttled)`],
+  ['Sector Cap',`Max ${cfg.max_per_sector||2} / detailed sector`],['Gap-Up Cap',`Skip > +${cfg.max_entry_gap_up_pct||1.5}% open`],
+  ['Earnings Guard',`Block ≤ ${cfg.block_earnings_blackout_days||3}d to earnings`],['DD Circuit Breaker',`Trigger ${cfg.drawdown_throttle_trigger_pct||-10}% / Release ${cfg.drawdown_throttle_release_pct||-5}%`],
+  ['Initial Stop',`${cfg.atr_stop_multiple||2.5}× ATR(14)`],['Trail Stop',`${cfg.chandelier_atr_multiple||3.0}× ATR Chandelier`],
+  ['Trend / Time Exit',`Close < EMA50 or ${cfg.max_hold_days||40}d`],['Idle Cash Sweep',`${cfg.cash_sweep_annual_pct||6}% p.a. liquid`]
+ ];
+ $('rulesGrid').innerHTML=rules.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+
+ const eq=Number(st.equity_inr||cfg.initial_capital_inr||1e6);
+ $('posRows').innerHTML=open.length?open.map(p=>{
+  const base=p.symbol.replace(/\.NS$/,''),wt=(Number(p.market_value_inr||0)/eq)*100;
+  const trail=Number(p.active_stop)>Number(p.initial_stop)+0.01?' <span class="badge ok">Trail</span>':'';
+  return `<tr onclick="location.href='../stock/?s=${encodeURIComponent(base)}'">`
+   +`<td class="nm l" data-l="Symbol"><b>${esc(p.symbol)}</b><div class="mut small">${esc(p.name||'')}</div></td>`
+   +`<td data-l="Setup"><span class="badge ok">${esc(p.setup||'—')}</span></td>`
+   +`<td data-l="Entry Date">${esc(p.entry_date)}</td>`
+   +`<td data-l="Entry ₹">${fmt(p.entry_price)}</td>`
+   +`<td data-l="Last ₹"><b>${fmt(p.current_price)}</b></td>`
+   +`<td data-l="Qty">${fmt(p.qty,0)}</td>`
+   +`<td data-l="Weight">${fmt(wt,1)}%</td>`
+   +`<td data-l="Unrealized">${pct(p.unrealized_pnl_pct)}<div class="small mut">${inr(p.unrealized_pnl_inr)}</div></td>`
+   +`<td data-l="Active Stop">${fmt(p.active_stop)}${trail}</td>`
+   +`<td data-l="Hold">${p.hold_days}/${cfg.max_hold_days||40}d</td>`
+   +`<td class="hm" data-l="Sector">${esc(p.sector||'—')}</td></tr>`;
+ }).join(''):'<tr><td colspan="11" class="empty">No open positions right now.</td></tr>';
+
+ const revClosed=[...closed].reverse();
+ $('trdRows').innerHTML=revClosed.length?revClosed.map(t=>{
+  const base=t.symbol.replace(/\.NS$/,'');
+  return `<tr onclick="location.href='../stock/?s=${encodeURIComponent(base)}'">`
+   +`<td class="nm l" data-l="Symbol"><b>${esc(t.symbol)}</b><div class="mut small">${esc(t.name||'')}</div></td>`
+   +`<td data-l="Setup">${esc(t.setup||'—')}</td>`
+   +`<td data-l="Entry">${esc(t.entry_date)}</td>`
+   +`<td data-l="Exit">${esc(t.exit_date)}</td>`
+   +`<td data-l="Entry ₹">${fmt(t.entry_price)}</td>`
+   +`<td data-l="Exit ₹">${fmt(t.exit_price)}</td>`
+   +`<td data-l="Qty">${fmt(t.qty,0)}</td>`
+   +`<td data-l="Net P&amp;L"><span class="${Number(t.net_pnl_inr)>=0?'pos':'neg'}">${inr(t.net_pnl_inr)}</span></td>`
+   +`<td data-l="Return">${pct(t.return_pct)}</td>`
+   +`<td data-l="Hold">${t.hold_days}d</td>`
+   +`<td data-l="Exit Reason"><span class="badge">${esc(t.exit_reason)}</span></td></tr>`;
+ }).join(''):'<tr><td colspan="11" class="empty">No closed trades yet.</td></tr>';
+
+ // Analytics: Monthly Heatmap, Regime, Exit & Sector Attribution
+ const hm=an.monthly_returns||[];
+ $('hmRows').innerHTML=hm.length?hm.map(r=>{
+  let cols=`<td>${r.year}</td>`;
+  for(let m=1;m<=12;m++){
+   const v=r.months?.[String(m)];
+   cols+=`<td style="${cellBg(v)}">${v==null?'—':(v>0?'+':'')+fmt(v,1)+'%'}</td>`;
+  }
+  cols+=`<td style="${cellBg(r.ytd_pct)};font-weight:750">${r.ytd_pct>0?'+':''}${fmt(r.ytd_pct,1)}%</td>`;
+  return `<tr>${cols}</tr>`;
+ }).join(''):'<tr><td colspan="14" class="empty">Monthly heatmap will populate as EOD sessions accumulate.</td></tr>';
+
+ const ra=an.regime_attribution||{};
+ const regCards=[
+  ['Bull Regime Days',fmt(ra.bull_days??0,0)],
+  ['Bull Avg Invested',ra.avg_invested_bull_pct==null?'—':fmt(ra.avg_invested_bull_pct,1)+'%'],
+  ['Bull Cum. Return',ra.bull_cum_return_pct==null?'—':`${ra.bull_cum_return_pct>0?'+':''}${fmt(ra.bull_cum_return_pct,2)}%`],
+  ['Bear/Chop Days',fmt(ra.bear_days??0,0)],
+  ['Bear Avg Invested',ra.avg_invested_bear_pct==null?'—':fmt(ra.avg_invested_bear_pct,1)+'%'],
+  ['Bear Cum. Return',ra.bear_cum_return_pct==null?'—':`${ra.bear_cum_return_pct>0?'+':''}${fmt(ra.bear_cum_return_pct,2)}%`],
+  ['Peak Equity',inr(s.peak_equity_inr||cfg.initial_capital_inr||1e6)],
+  ['Current Drawdown',`${fmt(s.current_drawdown_pct??0,2)}%`]
+ ];
+ $('regGrid').innerHTML=regCards.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+
+ const ex=an.exit_attribution||[];
+ $('exRows').innerHTML=ex.length?ex.map(x=>`<tr><td class="l"><b>${esc(x.label)}</b></td><td>${x.trades}</td><td>${fmt(x.win_rate_pct,1)}%</td><td>${pct(x.avg_return_pct)}</td><td>${fmt(x.avg_hold_days,1)}d</td><td><span class="${x.total_pnl_inr>=0?'pos':'neg'}">${inr(x.total_pnl_inr)}</span></td></tr>`).join(''):'<tr><td colspan="6" class="empty">No closed trades yet.</td></tr>';
+
+ const sa=an.sector_attribution||[];
+ $('secAttrRows').innerHTML=sa.length?sa.map(x=>`<tr><td class="l"><b>${esc(x.label)}</b></td><td>${x.trades}</td><td>${fmt(x.win_rate_pct,1)}%</td><td>${pct(x.avg_return_pct)}</td><td><span class="${x.total_pnl_inr>=0?'pos':'neg'}">${inr(x.total_pnl_inr)}</span></td></tr>`).join(''):'<tr><td colspan="5" class="empty">No closed trades yet.</td></tr>';
+
+ const revSkip=[...skip].reverse();
+ $('skipRows').innerHTML=revSkip.length?revSkip.map(x=>`<tr>`
+  +`<td class="l" data-l="Date">${esc(x.date)}</td>`
+  +`<td class="l" data-l="Symbol"><b>${esc(x.symbol)}</b></td>`
+  +`<td data-l="Signal Close">${fmt(x.signal_close)}</td>`
+  +`<td data-l="Next Open">${fmt(x.open_price)}</td>`
+  +`<td class="l" data-l="Reason"><span class="badge warn">${esc(x.reason)}</span></td></tr>`).join('')
+  :'<tr><td colspan="5" class="empty">No skipped orders logged yet.</td></tr>';
+}
+
+$('dlCsv').addEventListener('click',()=>{
+ const list=S?.closed_trades||[];
+ if(!list.length){toast('No closed trades to export yet');return}
+ const k=Object.keys(list[0]);
+ const cv=v=>{if(v==null)return '""';let x=String(v);if(/^\s*[=+\-@]/.test(x))x="'"+x;return '"'+x.replaceAll('"','""')+'"'};
+ const c=[k.map(cv).join(','),...list.map(r=>k.map(x=>cv(r[x])).join(','))].join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv;charset=utf-8'}));a.download='v4b_bot_trades.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+
+async function load(){
+ try{
+  const r=await fetch('data/state.json?t='+Date.now());
+  if(!r.ok)throw new Error('Bot state not found ('+r.status+'). Run tools/trade_bot.py first.');
+  render(await r.json());
+  const h=location.hash.slice(1);if(['overview','positions','ledger','analytics','audit'].includes(h))show(h);
+ }catch(e){
+  const el=$('err');el.style.display='block';el.textContent=e.message;$('meta').textContent='Bot state unavailable';
+ }
+}
+load();
+})();
+</script></body></html>

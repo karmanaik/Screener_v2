@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#eceff1">
+<title>Market Reports · India Equity Screener</title><link rel="stylesheet" href="../ui.css"><script src="../assets/common.js"></script>
+<style>
+.pulse{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px;padding:12px 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--card)}
+.pulse.ok{border-left:4px solid var(--ok)}.pulse.warn{border-left:4px solid var(--warn)}.pulse.bad{border-left:4px solid var(--bad)}
+.qwrap{width:100%;overflow-x:auto}.qsvg{width:100%;min-width:520px;height:330px;display:block;font-family:inherit}
+.bar-row{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13px}.bar-trk{flex:1;height:11px;background:var(--line);border-radius:3px;overflow:hidden}.bar-fill{height:100%;border-radius:3px}
+.sw-ok{background:rgba(45,127,85,.14);color:var(--ok);border:1px solid rgba(45,127,85,.3)}
+.sw-warn{background:rgba(217,119,6,.14);color:#b45309;border:1px solid rgba(217,119,6,.3)}
+.sw-bad{background:rgba(180,71,63,.14);color:var(--bad);border:1px solid rgba(180,71,63,.3)}
+</style></head><body>
+<div class="shell nosd"><main>
+<header class="top"><div><h1>Market reports</h1><div class="sub small" id="meta">Loading…</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="../trades/" style="text-decoration:none">Trade Panel</a><a class="btn" href="../bot/" style="text-decoration:none">Trade Bot</a></div></header>
+<div id="gs"></div>
+<div class="seg" id="seg"><button class="btn on" data-p="ov">Market Overview</button><button class="btn" data-p="te">Technical EOD</button><button class="btn" data-p="fu">Fundamental</button></div>
+<div id="err" class="card" style="display:none;border-color:var(--bad)"></div>
+
+<section class="view on" id="p-ov">
+<div id="pulseBox" class="pulse" style="display:none"><div><b id="pulseTitle">—</b> <span class="mut small" id="pulseSub"></span></div><span class="badge" id="pulseBadge">—</span></div>
+<div class="kpis" id="ovKpis" style="margin-bottom:12px"></div>
+
+<div class="card" style="margin-bottom:12px">
+<h2>Market-Cap Tier Rotation (Large vs. Mid vs. Small Cap)</h2>
+<div class="scroll"><table class="tbl"><thead><tr><th class="l">Cap Tier</th><th>Stocks</th><th>1D %</th><th>5D %</th><th>% &gt; EMA50</th><th>Avg RS 63d</th><th>Med P/E</th><th>Med ROE %</th><th>Avg Fund</th></tr></thead><tbody id="capTbl"></tbody></table></div>
+</div>
+
+<div class="card" style="margin-bottom:12px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+<h2 style="margin:0">24-Sector Rotation Map (% &gt; EMA50 vs. 63d Relative Strength)</h2>
+<span class="mut small">Bubble size = stocks · Hover for stats</span>
+</div>
+<div class="qwrap" id="quadWrap"><div class="empty">Run Technical scan to populate sector rotation map.</div></div>
+</div>
+
+<div class="card" style="margin-bottom:12px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+<h2 style="margin:0">Technical × Fundamental Sweet-Spot Matrix (24 Sectors)</h2>
+<select id="swSort" style="width:auto"><option value="tag">Sort: Sweet Spot First</option><option value="rs">Sort: Tech RS 63d</option><option value="fsc">Sort: Avg Fund Score</option><option value="e50">Sort: % &gt; EMA50</option></select>
+</div>
+<div class="scroll"><table class="tbl"><thead><tr><th class="l">Detailed Sector</th><th>Signal</th><th>Tech Quad</th><th>RS 63d</th><th>% &gt; EMA50</th><th>Avg Fund</th><th>Med P/E</th><th>Med ROE</th><th>Clean %</th></tr></thead><tbody id="sweetTbl"></tbody></table></div>
+</div>
+
+<div class="grid2">
+<div class="card"><h2>Active Technical Setups</h2><div id="setupBars"><div class="empty">No technical data</div></div></div>
+<div class="card"><h2>Earnings Blackout Watch <span class="mut small">(≤ 3 days)</span></h2><div class="list" id="earnList"><div class="empty">None</div></div></div>
+</div>
+</section>
+
+<section class="view" id="p-te">
+<div class="pane" data-t="Breadth"><div class="card" style="margin-bottom:12px"><h2>Market breadth <span class="badge" id="bias"></span></h2><div class="kpis" id="tk" style="margin:0"></div></div><div class="card"><h2>Stocks above moving averages</h2><div id="ma"></div></div></div>
+<div class="pane" data-t="Sectors (24)">
+<div class="kpis" id="secQ" style="margin-bottom:12px"></div>
+<div class="card" style="margin-bottom:12px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+<h2 style="margin:0">Detailed Indian Market Sector Rotation (24 Sectors)</h2>
+<select id="teSecSort" style="width:auto"><option value="rs">Sort: Avg RS 63d</option><option value="d1">Sort: 1D Return</option><option value="d5">Sort: 5D Return</option><option value="e50">Sort: % &gt; EMA50</option><option value="pri">Sort: Priority Count</option></select>
+</div>
+<div class="scroll"><table class="tbl"><thead><tr><th class="l">Detailed Sector</th><th>Quadrant</th><th>Stocks</th><th>1D %</th><th>5D %</th><th>RS 63d</th><th>% &gt; EMA20</th><th>% &gt; EMA50</th><th>Priority</th><th class="l hm">Top Leaders</th></tr></thead><tbody id="teSecTbl"></tbody></table></div>
+</div>
+<div class="grid2"><div class="card"><h2>Top sectors · 1D</h2><div class="list" id="secUp"></div></div><div class="card"><h2>Weakest sectors · 1D</h2><div class="list" id="secDn"></div></div></div>
+</div>
+<div class="pane" data-t="Gainers &amp; losers"><div class="grid2"><div class="card"><h2>Top gainers</h2><div class="list" id="gain"></div></div><div class="card"><h2>Top losers</h2><div class="list" id="lose"></div></div></div></div>
+<div class="pane" data-t="Volume"><div class="grid2"><div class="card"><h2>Volume surge <span class="mut small">vs 20d avg</span></h2><div class="list" id="vUp"></div></div><div class="card"><h2>Volume dry-up</h2><div class="list" id="vDn"></div></div></div></div>
+<div class="pane" data-t="52-week"><div class="grid2"><div class="card"><h2>Near 52-week high</h2><div class="list" id="hi"></div></div><div class="card"><h2>Near 52-week low</h2><div class="list" id="lo"></div></div></div></div>
+</section>
+
+<section class="view" id="p-fu">
+<div class="pane" data-t="Snapshot"><div class="card"><h2>Market snapshot (V1.5-Clean) <span class="badge" id="fbias"></span></h2><div class="kpis" id="fk" style="margin:0"></div></div></div>
+<div class="pane" data-t="Diversified Top 30"><div class="card"><h2>Diversified Top Picks <span class="mut small">(Max 25% Fin · Max 3/Sector)</span></h2><div class="list" id="divTop"></div></div></div>
+<div class="pane" data-t="Sectors (24)">
+<div class="card" style="margin-bottom:12px">
+<h2>Detailed Indian Market Fundamental Matrix (24 Sectors)</h2>
+<div class="scroll"><table class="tbl"><thead><tr><th class="l">Detailed Sector</th><th>Stocks</th><th>Avg Composite</th><th>Med ROE</th><th>Med P/E</th><th>Clean %</th><th>Quality on Sale</th></tr></thead><tbody id="fuSecTbl"></tbody></table></div>
+</div>
+<div class="grid2"><div class="card"><h2>Fundamentally strong</h2><div class="list" id="fsUp"></div></div><div class="card"><h2>Weak</h2><div class="list" id="fsDn"></div></div></div>
+</div>
+<div class="pane" data-t="Attractive"><div class="card"><h2>Attractively priced quality</h2><div class="list" id="cheap"></div></div></div>
+<div class="pane" data-t="Overpriced"><div class="card"><h2>Expensive · overpriced</h2><div class="list" id="exp"></div></div></div>
+<div class="pane" data-t="Caution"><div class="card"><h2>Be cautious</h2><div class="list" id="caut"></div></div></div>
+</section>
+</main></div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=1,s='')=>v==null||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d})+s;
+const ret=v=>v==null?'—':`<span class="${v>=0?'pos':'neg'}">${v>0?'+':''}${fmt(v,2,'%')}</span>`;
+const avg=a=>{a=a.filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null},med=a=>{a=a.filter(Number.isFinite).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null};
+const base=s=>String(s||'').replace(/\.NS$/,'');
+const item=(sym,sub,right,cls)=>`<button class="item" data-s="${esc(base(sym))}"><span><b>${esc(base(sym))}</b><br><span class="mut small">${sub}</span></span><span class="${cls||''}">${right}</span></button>`;
+const none='<div class="empty">None</div>';
+const get=u=>fetch(u+'?t='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)location.href='../stock/?s='+encodeURIComponent(b.dataset.s)});
+document.querySelectorAll('#seg [data-p]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#seg button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='p-'+b.dataset.p))}));
+const bias=(el,p,lab)=>{el.textContent=lab;el.className='badge '+(p>=60?'ok':p<=40?'bad':'warn')};
+const qCls=q=>q==='Leading'?'ok':q==='Improving'?'warn':q==='Weakening'?'warn':'bad';
+
+// Client-side mirror of src/sectors.py (24 Detailed Indian Market Sectors)
+const IND_RULES=[
+ ['Banking',['bank']],['Insurance',['insurance']],
+ ['Capital Markets & AMC',['asset management','capital markets','financial data','stock exchange']],
+ ['NBFC & Credit Services',['credit services','mortgage finance','financial conglomerates','consumer finance','shell companies']],
+ ['Aerospace & Defense',['aerospace','defense','defence']],
+ ['IT Services & Software',['information technology','software','it services','cloud']],
+ ['Electronics & Semiconductors',['electronic','semiconductor','communication equipment','scientific & technical','computer hardware']],
+ ['Pharmaceuticals & Biotech',['drug manufacturers','pharma','biotech']],
+ ['Healthcare & Hospitals',['medical care','hospital','diagnostic','healthcare','medical instruments','medical devices','health information']],
+ ['Automobiles & Auto Parts',['auto manufacturers','auto parts','auto & truck','recreational vehicles','motorcycle']],
+ ['Textiles & Apparel',['textile','apparel']],
+ ['Consumer Durables & Appliances',['furnishings','appliances','home improvement','footwear','luxury goods','residential construction']],
+ ['Retail, Hotels & Leisure',['retail','restaurant','lodging','hotel','resort','travel','leisure','gambling','personal services']],
+ ['FMCG & Packaged Foods',['packaged foods','household & personal','beverages','confectioners','tobacco','farm products','grocery','food distribution']],
+ ['Specialty Chemicals & Agri',['specialty chemicals','chemicals','agricultural inputs','fertilizer']],
+ ['Metals & Mining',['steel','aluminum','aluminium','copper','metal fabrication','metals & mining','gold','silver','coal','coking']],
+ ['Cement & Building Materials',['building materials','cement','building products','lumber','paper','packaging & containers']],
+ ['Oil, Gas & Energy',['oil & gas','refining','petroleum','energy']],
+ ['Power & Renewables',['utilities','renewable','solar','independent power','regulated electric','regulated gas']],
+ ['Logistics & Transport',['marine shipping','freight','logistics','railroad','airline','airport','trucking','rental & leasing']],
+ ['Capital Goods & Electricals',['industrial machinery','electrical equipment','industrial distribution','tools & accessories','heavy construction machinery','pollution','security & protection']],
+ ['Infrastructure & EPC',['engineering & construction','infrastructure','conglomerates','consulting services','staffing','waste management','business equipment']],
+ ['Real Estate',['real estate','reit']],
+ ['Telecom & Media',['telecom','entertainment','broadcasting','internet content','advertising','publishing']]
+];
+const SEC_FB={'financial services':'NBFC & Credit Services','technology':'IT Services & Software','healthcare':'Pharmaceuticals & Biotech','consumer cyclical':'Retail, Hotels & Leisure','consumer defensive':'FMCG & Packaged Foods','industrials':'Capital Goods & Electricals','basic materials':'Specialty Chemicals & Agri','energy':'Oil, Gas & Energy','utilities':'Power & Renewables','real estate':'Real Estate','communication services':'Telecom & Media'};
+function detSec(r){
+ if(r.detailed_sector&&r.detailed_sector!=='Unclassified')return r.detailed_sector;
+ const ind=String(r.industry||'').trim().toLowerCase(),sec=String(r.sector||'').trim().toLowerCase();
+ if(ind&&!['unclassified','unknown','n/a','other','none'].includes(ind)){
+  for(const [lab,kws] of IND_RULES){if(kws.some(k=>ind.includes(k)))return lab}
+ }
+ if(sec&&!['unclassified','unknown','n/a','other','none'].includes(sec))return SEC_FB[sec]||r.sector;
+ return 'Unclassified';
+}
+
+let teSecData=[],fuSecData=[],sweetData=[];
+function renderTeSec(){
+ const k=$('teSecSort').value||'rs';
+ const o=[...teSecData].sort((a,b)=>(b[k]??-999)-(a[k]??-999)||b.n-a.n);
+ $('teSecTbl').innerHTML=o.length?o.map(x=>`<tr style="cursor:default"><td class="l"><b>${esc(x.s)}</b></td><td><span class="badge ${qCls(x.q)}">${esc(x.q)}</span></td><td>${x.n}</td><td>${ret(x.d1)}</td><td>${ret(x.d5)}</td><td>${x.rs==null?'—':fmt(x.rs,3)+'×'}</td><td>${fmt(x.e20,0,'%')}</td><td>${fmt(x.e50,0,'%')}</td><td><b>${x.pri}</b></td><td class="l hm small mut">${esc(x.leaders.join(', '))}</td></tr>`).join(''):'<tr><td colspan="10" class="empty">No sector data</td></tr>';
+}
+$('teSecSort').addEventListener('change',renderTeSec);
+
+function renderSweet(){
+ const k=$('swSort').value||'tag';
+ const rank={ 'Sweet Spot':3, 'Contrarian Value':2, 'Crowded / Rich':1, 'Avoid':0 };
+ const o=[...sweetData].sort((a,b)=>{
+  if(k==='tag')return (rank[b.tag]-rank[a.tag])||((b.rs??0)-(a.rs??0))||((b.fsc??0)-(a.fsc??0));
+  return (b[k]??-999)-(a[k]??-999);
+ });
+ const tCls=t=>t==='Sweet Spot'?'sw-ok':t==='Avoid'?'sw-bad':'sw-warn';
+ $('sweetTbl').innerHTML=o.length?o.map(x=>`<tr style="cursor:default"><td class="l"><b>${esc(x.s)}</b></td><td><span class="badge ${tCls(x.tag)}">${esc(x.tag)}</span></td><td>${x.q?`<span class="badge ${qCls(x.q)}">${esc(x.q)}</span>`:'—'}</td><td>${x.rs==null?'—':fmt(x.rs,2)+'×'}</td><td>${fmt(x.e50,0,'%')}</td><td><b>${fmt(x.fsc,1)}</b></td><td>${fmt(x.pe,1)}</td><td>${fmt(x.roe,1,'%')}</td><td>${fmt(x.cl,0,'%')}</td></tr>`).join(''):'<tr><td colspan="9" class="empty">No sector matrix data</td></tr>';
+}
+$('swSort').addEventListener('change',renderSweet);
+
+function renderQuadSvg(secs){
+ const valid=secs.filter(x=>x.rs!=null&&Number.isFinite(x.rs)&&x.e50!=null);
+ if(!valid.length){$('quadWrap').innerHTML='<div class="empty">Run Technical scan to populate sector rotation map.</div>';return}
+ const W=740,H=330,pad={l:46,r:18,t:22,b:34};
+ const rsVals=valid.map(x=>x.rs),yMin=Math.min(0.86,Math.floor((Math.min(...rsVals)-0.03)*20)/20),yMax=Math.max(1.16,Math.ceil((Math.max(...rsVals)+0.03)*20)/20);
+ const sx=v=>pad.l+(Math.max(0,Math.min(100,v))/100)*(W-pad.l-pad.r);
+ const sy=v=>pad.t+(1-(Math.max(yMin,Math.min(yMax,v))-yMin)/(yMax-yMin||1))*(H-pad.t-pad.b);
+ const x50=sx(50),y1=sy(1.0);
+ const fill=q=>q==='Leading'?'#2d7f55':q==='Improving'?'#d97706':q==='Weakening'?'#6366f1':'#b4473f';
+ const short=s=>s.split('&')[0].trim().slice(0,14);
+ const dots=valid.map(x=>{
+  const cx=sx(x.e50),cy=sy(x.rs),r=Math.max(5,Math.min(14,4+Math.sqrt(x.n)*1.1));
+  const tip=`${x.s} (${x.q}) | ${x.n} stocks | RS ${fmt(x.rs,2)}x | >EMA50 ${fmt(x.e50,0)}% | 1D ${fmt(x.d1,2)}% | Priority ${x.pri}`;
+  return `<g><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${fill(x.q)}" fill-opacity="0.72" stroke="#fff" stroke-width="1.2"><title>${esc(tip)}</title></circle><text x="${(cx+r+3).toFixed(1)}" y="${(cy+3).toFixed(1)}" font-size="9.5" fill="currentColor" opacity="0.82">${esc(short(x.s))}</text></g>`;
+ }).join('');
+ $('quadWrap').innerHTML=`<svg class="qsvg" viewBox="0 0 ${W} ${H}">
+  <rect x="${x50}" y="${pad.t}" width="${W-pad.r-x50}" height="${y1-pad.t}" fill="rgba(45,127,85,0.06)"/>
+  <rect x="${pad.l}" y="${y1}" width="${x50-pad.l}" height="${H-pad.b-y1}" fill="rgba(180,71,63,0.05)"/>
+  <line x1="${x50}" y1="${pad.t}" x2="${x50}" y2="${H-pad.b}" stroke="currentColor" stroke-opacity="0.25" stroke-dasharray="4 3"/>
+  <line x1="${pad.l}" y1="${y1}" x2="${W-pad.r}" y2="${y1}" stroke="currentColor" stroke-opacity="0.25" stroke-dasharray="4 3"/>
+  <rect x="${pad.l}" y="${pad.t}" width="${W-pad.l-pad.r}" height="${H-pad.t-pad.b}" fill="none" stroke="currentColor" stroke-opacity="0.18"/>
+  <text x="${W-pad.r-6}" y="${pad.t+14}" text-anchor="end" font-size="10.5" font-weight="700" fill="#2d7f55">LEADING</text>
+  <text x="${W-pad.r-6}" y="${H-pad.b-6}" text-anchor="end" font-size="10.5" font-weight="700" fill="#b45309">IMPROVING</text>
+  <text x="${pad.l+6}" y="${pad.t+14}" font-size="10.5" font-weight="700" fill="#6366f1">WEAKENING</text>
+  <text x="${pad.l+6}" y="${H-pad.b-6}" font-size="10.5" font-weight="700" fill="#b4473f">LAGGING</text>
+  <text x="${W/2}" y="${H-8}" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.65">% of Stocks Above EMA50 (Breadth)</text>
+  <text x="14" y="${H/2}" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.65" transform="rotate(-90 14 ${H/2})">63d RS vs NIFTY</text>
+  <text x="${pad.l}" y="${H-pad.b+13}" font-size="9.5" fill="currentColor" opacity="0.6">0%</text>
+  <text x="${x50}" y="${H-pad.b+13}" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.6">50%</text>
+  <text x="${W-pad.r}" y="${H-pad.b+13}" text-anchor="end" font-size="9.5" fill="currentColor" opacity="0.6">100%</text>
+  <text x="${pad.l-5}" y="${y1+3}" text-anchor="end" font-size="9.5" fill="currentColor" opacity="0.6">1.00×</text>
+  ${dots}
+ </svg>`;
+}
+
+function tech(j){
+ const R=(j.ranked||[]).filter(r=>Number.isFinite(+r.change_1d_pct)),n=R.length;if(!n){$('p-te').innerHTML='<div class="empty">No data</div>';return}
+ const pc=f=>100*R.filter(f).length/n,c=f=>R.filter(f).length;
+ const adv=c(r=>+r.change_1d_pct>0),dec=c(r=>+r.change_1d_pct<0);
+ const p50=pc(r=>r.above_ema50);bias($('bias'),p50,p50>=60?'Bullish breadth':p50<=40?'Bearish breadth':'Mixed breadth');
+ $('tk').innerHTML=[['Advancers',`<span class="pos">${adv}</span>`],['Decliners',`<span class="neg">${dec}</span>`],['A/D ratio',fmt(dec?adv/dec:adv,2)],['Avg change',ret(avg(R.map(r=>+r.change_1d_pct)))],['52w highs',c(r=>r.new_52w_high)],['52w lows',c(r=>r.new_52w_low)],['Breakouts 20d',c(r=>r.breakout_20d)],['RSI > 70',c(r=>+r.rsi14>70)],['RSI < 30',c(r=>+r.rsi14<30)],['Weekly uptrend %',fmt(pc(r=>r.weekly_bull),0,'%')],['Volume ≥ 1.5×',c(r=>+r.volume_ratio_20>=1.5)],['Priority',c(r=>r.priority_status==='Priority')]].map(([l,v])=>`<div class="card kpi"><div class="l">${l}</div><div class="v" style="font-size:20px">${v}</div></div>`).join('');
+ $('ma').innerHTML=[['EMA 10','above_ema10'],['EMA 20','above_ema20'],['EMA 50','above_ema50'],['EMA 100','above_ema100'],['EMA 200','above_ema200']].map(([l,k])=>{const v=pc(r=>r[k]);return `<div class="bar-row"><span style="width:60px">${l}</span><div class="bar-trk"><div class="bar-fill" style="width:${v}%;background:${v>=60?'var(--ok)':v<=40?'var(--bad)':'var(--warn)'}"></div></div><b style="width:48px;text-align:right">${fmt(v,0,'%')}</b></div>`}).join('');
+ const g={};R.forEach(r=>{const s=detSec(r);if(s&&s!=='Unclassified')(g[s]=g[s]||[]).push(r)});
+ teSecData=Object.entries(g).filter(([,a])=>a.length>=2).map(([s,a])=>{
+  const d1=avg(a.map(r=>+r.change_1d_pct)),d5=avg(a.map(r=>+r.change_5d_pct)),rs=avg(a.map(r=>+r.relative_strength_ratio_63));
+  const e20=100*a.filter(r=>r.above_ema20||+r.close>+r.ema20).length/a.length,e50=100*a.filter(r=>r.above_ema50||+r.close>+r.ema50).length/a.length;
+  const pri=a.filter(r=>r.priority_status==='Priority').length;
+  const q=(rs>=1&&e50>=50)?'Leading':(rs<1&&e50>=50)?'Improving':(rs>=1&&e50<50)?'Weakening':'Lagging';
+  const leaders=[...a].sort((x,y)=>(+y.priority_score||0)-(+x.priority_score||0)).slice(0,3).map(x=>base(x.symbol));
+  return{s,n:a.length,d1,d5,rs,e20,e50,pri,q,leaders};
+ });
+ const qCnt=q=>teSecData.filter(x=>x.q===q).length;
+ $('secQ').innerHTML=[['Leading Sectors',`<span class="pos">${qCnt('Leading')}</span>`],['Improving Sectors',qCnt('Improving')],['Weakening Sectors',qCnt('Weakening')],['Lagging Sectors',`<span class="neg">${qCnt('Lagging')}</span>`]].map(([l,v])=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
+ renderTeSec();renderQuadSvg(teSecData);
+ const by1d=[...teSecData].sort((a,b)=>b.d1-a.d1);
+ const sr=x=>`<div class="item" style="cursor:default"><span><b>${esc(x.s)}</b> <span class="badge ${qCls(x.q)}">${esc(x.q)}</span><br><span class="mut small">${x.n} stocks · ${fmt(x.e50,0)}% &gt; EMA50 · RS ${fmt(x.rs,2)}× · 5D ${fmt(x.d5,2,'%')}</span></span>${ret(x.d1)}</div>`;
+ $('secUp').innerHTML=by1d.slice(0,8).map(sr).join('')||none;$('secDn').innerHTML=by1d.slice(-8).reverse().map(sr).join('')||none;
+ const liq=R.filter(r=>+r.average_daily_traded_value_20_inr>=5e7),top=(a,k,d,m)=>[...a].sort((x,y)=>d*(+y[k]-+x[k])).slice(0,m||10);
+ $('gain').innerHTML=top(liq,'change_1d_pct',1).map(r=>item(r.symbol,`${esc(detSec(r))} · vol ${fmt(r.volume_ratio_20,2)}×`,ret(+r.change_1d_pct))).join('')||none;
+ $('lose').innerHTML=top(liq,'change_1d_pct',-1).map(r=>item(r.symbol,`${esc(detSec(r))} · vol ${fmt(r.volume_ratio_20,2)}×`,ret(+r.change_1d_pct))).join('')||none;
+ $('vUp').innerHTML=top(liq,'volume_ratio_20',1).map(r=>item(r.symbol,`${ret(+r.change_1d_pct)} · ${esc(r.setup_detail||r.setup)}`,fmt(r.volume_ratio_20,2)+'×','pos')).join('')||none;
+ $('vDn').innerHTML=top(liq,'volume_ratio_20',-1).map(r=>item(r.symbol,`${ret(+r.change_1d_pct)}`,fmt(r.volume_ratio_20,2)+'×','neg')).join('')||none;
+ $('hi').innerHTML=R.filter(r=>r.new_52w_high||+r.dist_52w_high_pct>=-3).sort((a,b)=>b.dist_52w_high_pct-a.dist_52w_high_pct||b.priority_score-a.priority_score).slice(0,10).map(r=>item(r.symbol,esc(detSec(r)),fmt(r.dist_52w_high_pct,1,'%'))).join('')||none;
+ $('lo').innerHTML=R.filter(r=>r.new_52w_low||+r.close<=+r.ema200*0.85).sort((a,b)=>a.dist_52w_high_pct-b.dist_52w_high_pct).slice(0,10).map(r=>item(r.symbol,esc(detSec(r)),fmt(r.dist_52w_high_pct,1,'%'),'neg')).join('')||none;
+
+ // Active setups & Earnings Blackout watch
+ const scnt={};R.forEach(r=>{const k=r.setup||'Other';scnt[k]=(scnt[k]||0)+1});
+ const sRows=Object.entries(scnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
+ $('setupBars').innerHTML=sRows.map(([k,v])=>{const p=100*v/n;return `<div class="bar-row"><span style="width:155px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(k)}</span><div class="bar-trk"><div class="bar-fill" style="width:${Math.min(100,p*2.5)}%;background:var(--acc)"></div></div><b style="width:62px;text-align:right">${v} (${fmt(p,0,'%')})</b></div>`}).join('')||none;
+ const earn=R.filter(r=>r.earnings_blackout).sort((a,b)=>(+b.priority_score||0)-(+a.priority_score||0)).slice(0,10);
+ $('earnList').innerHTML=earn.length?earn.map(r=>item(r.symbol,`${esc(detSec(r))} · Tech ${fmt(r.priority_score,0)} · ${esc(r.setup||'')}`,r.earnings_days_away!=null?`In ${r.earnings_days_away}d`:'Blocked','neg')).join(''):'<div class="empty">No stocks in 3-day earnings blackout</div>';
+}
+
+function fund(j){
+ const all=j.stocks||[],S=all.filter(s=>s.analysis_complete!==false&&s.scores?.composite!=null);
+ if(!S.length){$('p-fu').innerHTML='<div class="empty">No data</div>';return}
+ const sc=s=>+s.scores.composite,m=s=>s.metrics||{},clean=s=>!s.red_flag_count,n=S.length;
+ const pc=f=>100*S.filter(f).length/n;
+ const p200=pc(s=>s.performance?.above_200dma),cl=pc(clean);bias($('fbias'),cl,cl>=60?'Healthy quality':cl<=40?'Weak quality':'Mixed quality');
+ $('fk').innerHTML=[['Scored stocks',`${n} / ${all.length}`],['Avg composite',fmt(avg(S.map(sc)))],['Median P/E',fmt(med(S.map(s=>m(s).pe>0?m(s).pe:NaN)))],['Median ROE %',fmt(med(S.map(s=>m(s).roe_pct)))],['Clean forensics %',fmt(cl,0,'%')],['Above 200 DMA %',fmt(p200,0,'%')],['Quality on sale',S.filter(s=>s.is_quality_pullback&&clean(s)).length],['Diversified Top 30',S.filter(s=>s.diversified_top_pick).length]].map(([l,v])=>`<div class="card kpi"><div class="l">${l}</div><div class="v" style="font-size:20px">${v}</div></div>`).join('');
+ const divPicks=S.filter(s=>s.diversified_top_pick).sort((a,b)=>(a.diversified_rank||99)-(b.diversified_rank||99)).slice(0,15);
+ $('divTop').innerHTML=divPicks.length?divPicks.map(s=>item(s.symbol,`#${s.diversified_rank||''} · ${esc(detSec(s))} · P/E ${fmt(m(s).pe)} · ROE ${fmt(m(s).roe_pct)}%`,fmt(sc(s),1),'pos')).join(''):none;
+ const g={};S.forEach(s=>{const ds=detSec(s);if(ds&&ds!=='Unclassified')(g[ds]=g[ds]||[]).push(s)});
+ fuSecData=Object.entries(g).filter(([,a])=>a.length>=2).map(([k,a])=>({s:k,n:a.length,sc:avg(a.map(sc)),roe:med(a.map(s=>m(s).roe_pct)),pe:med(a.map(s=>m(s).pe>0?m(s).pe:NaN)),cl:100*a.filter(clean).length/a.length,qos:a.filter(s=>s.is_quality_pullback&&clean(s)).length})).sort((a,b)=>b.sc-a.sc);
+ $('fuSecTbl').innerHTML=fuSecData.length?fuSecData.map(x=>`<tr style="cursor:default"><td class="l"><b>${esc(x.s)}</b></td><td>${x.n}</td><td><b>${fmt(x.sc,1)}</b></td><td>${fmt(x.roe,1,'%')}</td><td>${fmt(x.pe,1)}</td><td>${fmt(x.cl,0,'%')}</td><td>${x.qos}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">No sector data</td></tr>';
+ const sr=x=>`<div class="item" style="cursor:default"><span><b>${esc(x.s)}</b><br><span class="mut small">${x.n} stocks · ROE ${fmt(x.roe)}% · P/E ${fmt(x.pe)} · ${fmt(x.cl,0)}% clean</span></span><b>${fmt(x.sc)}</b></div>`;
+ $('fsUp').innerHTML=fuSecData.slice(0,8).map(sr).join('')||none;$('fsDn').innerHTML=fuSecData.slice(-8).reverse().map(sr).join('')||none;
+ const up=s=>Math.max(m(s).dcf_upside_pct??-999,m(s).graham_upside_pct??-999);
+ const cheap=S.filter(s=>clean(s)&&sc(s)>=65&&m(s).pe>0&&(up(s)>=20||s.is_quality_pullback)).sort((a,b)=>up(b)-up(a)).slice(0,10);
+ $('cheap').innerHTML=cheap.map(s=>item(s.symbol,`${esc(detSec(s))} · Score ${fmt(sc(s),0)} · P/E ${fmt(m(s).pe)} · ROE ${fmt(m(s).roe_pct)}%`,fmt(up(s),0,'% upside'),'pos')).join('')||none;
+ const exp=S.filter(s=>(m(s).pe>45||m(s).pe<0)&&(m(s).dcf_upside_pct??0)<-15&&(+s.scores?.valuation||0)<45).sort((a,b)=>(m(a).dcf_upside_pct??0)-(m(b).dcf_upside_pct??0)).slice(0,10);
+ $('exp').innerHTML=exp.map(s=>item(s.symbol,`${esc(detSec(s))} · P/E ${fmt(m(s).pe)} · growth ${fmt(m(s).rev_growth_pct)}%`,fmt(m(s).dcf_upside_pct,0,'% DCF'),'neg')).join('')||none;
+ const caut=S.filter(s=>s.red_flag_count>=2||(+s.scores?.forensic||100)<40).sort((a,b)=>b.red_flag_count-a.red_flag_count||(+b.market_cap_cr)-(+a.market_cap_cr)).slice(0,12);
+ $('caut').innerHTML=caut.map(s=>item(s.symbol,`${esc(detSec(s))} · ${esc((s.red_flags||[]).slice(0,2).join('; '))}`,`${s.red_flag_count} flags`,'neg')).join('')||none;
+}
+
+function overview(t,f,tr){
+ const R=(t?.ranked||[]).filter(r=>Number.isFinite(+r.change_1d_pct));
+ const F=(f?.stocks||[]).filter(s=>s.analysis_complete!==false&&s.scores?.composite!=null);
+ const fm=new Map(F.map(s=>[s.symbol,s]));
+ const tm=new Map(R.map(r=>[base(r.symbol),r]));
+
+ // 1. Market Pulse Banner & Executive KPIs
+ const meta=t?.metadata||{};
+ const reg=String(meta.market_regime||'').toLowerCase();
+ const p50=R.length?100*R.filter(r=>r.above_ema50||+r.close>+r.ema50).length/R.length:null;
+ const atrVals=R.map(r=>{const a=+r.atr_pct;return Number.isFinite(a)?a:(+r.close>0&&+r.atr14>0?100*+r.atr14/+r.close:NaN)}).filter(Number.isFinite);
+ const medAtr=med(atrVals),hiVol=atrVals.filter(x=>x>5.5).length;
+ const hi52=R.filter(r=>r.new_52w_high).length,lo52=R.filter(r=>r.new_52w_low).length;
+ const cleanPct=F.length?100*F.filter(s=>!s.red_flag_count).length/F.length:null;
+ const gateOpen=reg!=='bear'&&(p50==null||p50>=45);
+ if(R.length){
+  const pb=$('pulseBox');pb.style.display='flex';
+  const cls=gateOpen&&p50>=55?'ok':gateOpen?'warn':'bad';
+  pb.className='pulse '+cls;
+  $('pulseTitle').textContent=cls==='ok'?'Market Pulse: RISK-ON · Broad Participation':cls==='warn'?'Market Pulse: SELECTIVE · Narrow / Mixed Breadth':'Market Pulse: DEFENSIVE · V4-B Gate Closed';
+  $('pulseSub').textContent=`NIFTY ${(reg||'—').toUpperCase()} · ${fmt(p50,1,'%')} > EMA50 (gate 45%) · Med ATR ${fmt(medAtr,2,'%')} (${hiVol} > 5.5%)`;
+  $('pulseBadge').textContent=gateOpen?'GATE OPEN':'GATED';
+  $('pulseBadge').className='badge '+(gateOpen?'ok':'bad');
+ }
+ const tc=tr?.counts||null;
+ $('ovKpis').innerHTML=[
+  ['NIFTY Regime',reg?`<span class="${reg==='bear'?'neg':'pos'}">${reg.toUpperCase()}</span>`:'—'],
+  ['Breadth (>EMA50)',p50!=null?`<span class="${p50>=45?'pos':'neg'}">${fmt(p50,1,'%')}</span>`:'—'],
+  ['Volatility (Med ATR%)',medAtr!=null?`${fmt(medAtr,2,'%')} <span class="mut small">(${hiVol} high)</span>`:'—'],
+  ['Net 52W High − Low',R.length?`<span class="${hi52>=lo52?'pos':'neg'}">${hi52-lo52>=0?'+':''}${hi52-lo52}</span> <span class="mut small">(${hi52}/${lo52})</span>`:'—'],
+  ['Trade Signals (B/W/S)',tc?`<span class="pos">${tc.buy}</span> / <span style="color:#b45309">${tc.watch}</span> / <span class="neg">${tc.sell}</span>`:'—'],
+  ['Fund Clean Quality',cleanPct!=null?fmt(cleanPct,0,'%'):'—'],
+ ].map(([l,v])=>`<div class="card kpi"><div class="l">${l}</div><div class="v" style="font-size:18px">${v}</div></div>`).join('');
+
+ // 2. Market-Cap Tier Rotation (Large >= 50k Cr, Mid 15k-50k Cr, Small 5k-15k Cr)
+ const syms=new Set([...fm.keys(),...tm.keys()]);
+ const tiers=[['Large Cap (≥ ₹50,000 Cr)',50000,Infinity],['Mid Cap (₹15,000–50,000 Cr)',15000,50000],['Small Cap (₹5,000–15,000 Cr)',0,15000]];
+ const capRows=tiers.map(([label,lo,hi])=>{
+  const tList=[],fList=[];
+  syms.forEach(sym=>{
+   const fs=fm.get(sym),trw=tm.get(sym);
+   const mc=fs?.market_cap_cr??(trw?.market_cap_inr?+trw.market_cap_inr/1e7:null);
+   if(mc==null||mc<lo||mc>=hi)return;
+   if(trw)tList.push(trw);if(fs)fList.push(fs);
+  });
+  const n=Math.max(tList.length,fList.length);
+  return {
+   label,n,
+   d1:avg(tList.map(r=>+r.change_1d_pct)),d5:avg(tList.map(r=>+r.change_5d_pct)),
+   e50:tList.length?100*tList.filter(r=>r.above_ema50||+r.close>+r.ema50).length/tList.length:null,
+   rs:avg(tList.map(r=>+r.relative_strength_ratio_63)),
+   pe:med(fList.map(s=>s.metrics?.pe>0?s.metrics.pe:NaN)),
+   roe:med(fList.map(s=>s.metrics?.roe_pct)),
+   fsc:avg(fList.map(s=>+s.scores.composite)),
+  };
+ });
+ $('capTbl').innerHTML=capRows.map(x=>`<tr style="cursor:default"><td class="l"><b>${esc(x.label)}</b></td><td>${x.n}</td><td>${ret(x.d1)}</td><td>${ret(x.d5)}</td><td>${fmt(x.e50,0,'%')}</td><td>${x.rs==null?'—':fmt(x.rs,2)+'×'}</td><td>${fmt(x.pe,1)}</td><td>${fmt(x.roe,1,'%')}</td><td><b>${fmt(x.fsc,1)}</b></td></tr>`).join('');
+
+ // 3. Tech x Fund Sweet-Spot Matrix (24 Detailed Sectors)
+ const teMap=new Map(teSecData.map(x=>[x.s,x])),fuMap=new Map(fuSecData.map(x=>[x.s,x]));
+ const allSecs=[...new Set([...teMap.keys(),...fuMap.keys()])];
+ sweetData=allSecs.map(s=>{
+  const tx=teMap.get(s),fx=fuMap.get(s);
+  const strongTech=tx&&(tx.q==='Leading'||tx.q==='Improving');
+  const strongFund=fx&&fx.sc>=52;
+  const tag=(strongTech&&strongFund)?'Sweet Spot':(strongTech&&!strongFund)?'Crowded / Rich':(!strongTech&&strongFund)?'Contrarian Value':'Avoid';
+  return {s,tag,q:tx?.q||null,rs:tx?.rs??null,e50:tx?.e50??null,fsc:fx?.sc??null,pe:fx?.pe??null,roe:fx?.roe??null,cl:fx?.cl??null};
+ });
+ renderSweet();
+}
+
+Panes($('p-te'));Panes($('p-fu'));
+(async()=>{
+ const[t,f,tr]=await Promise.all([get('../technical/latest.json'),get('../fundamental/data/screener_results.json'),get('../trades/trades.json')]);
+ if(!t&&!f){$('err').style.display='block';$('err').textContent='No data';return}
+ $('meta').textContent=`Technical ${t?.metadata?.market_data_date||'—'}${t?.metadata?.session_complete===false?' (live)':''} · Fundamental ${(f?.meta?.generated_at_ist||'—').slice(0,10)}`;
+ t?tech(t):($('p-te').innerHTML='<div class="empty">No technical data</div>');
+ f?fund(f):($('p-fu').innerHTML='<div class="empty">No fundamental data</div>');
+ overview(t,f,tr);
+})();
+})();
+</script></body></html>

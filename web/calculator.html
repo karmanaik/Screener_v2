@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#eceff1">
+<title>V4-B Position Sizing Calculator</title><link rel="stylesheet" href="../ui.css"><script src="../assets/common.js"></script></head><body>
+<div class="shell nosd"><main>
+<header class="top">
+<div><h1>Position Sizing Calculator</h1><div class="sub small" id="meta">V4-B Quant Rules · 1% Risk / 2.5× ATR Stop / 15% Max Weight / +1.5% Gap-Up Cap</div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="../bot/" style="text-decoration:none">Trade Bot</a><button class="btn" id="resetBtn">Reset Defaults</button></div>
+</header>
+<div id="gs"></div>
+
+<div class="grid2">
+<div class="card">
+<h2>1. Load Screened Stock (Optional) or Enter Manually</h2>
+<div class="filters" style="margin-top:6px">
+<select id="symPick" class="wide"><option value="">— Manual input (or pick from latest technical screen) —</option></select>
+<div><label class="small mut" for="cEquity">Account Capital (₹)</label><input id="cEquity" type="number" min="1000" step="10000" value="1000000"></div>
+<div><label class="small mut" for="cRisk">Risk per Trade (%)</label><input id="cRisk" type="number" min="0.1" max="5" step="0.1" value="1.0"></div>
+<div><label class="small mut" for="cCap">Max Weight Cap (%)</label><input id="cCap" type="number" min="1" max="50" step="0.5" value="15.0"></div>
+<div><label class="small mut" for="cAtrMult">Initial Stop (× ATR14)</label><input id="cAtrMult" type="number" min="0.5" max="6" step="0.1" value="2.5"></div>
+<div><label class="small mut" for="cClose">Signal Close (₹)</label><input id="cClose" type="number" min="0.05" step="0.05" value="500"></div>
+<div><label class="small mut" for="cEntry">Planned Entry Price (₹)</label><input id="cEntry" type="number" min="0.05" step="0.05" value="500"></div>
+<div><label class="small mut" for="cAtr">ATR(14) (₹)</label><input id="cAtr" type="number" min="0.05" step="0.05" value="15"></div>
+<div><label class="small mut" for="cSecOpen">Open Positions in Same Sector</label><select id="cSecOpen"><option value="0">0 open (Allowed)</option><option value="1">1 open (1 slot left)</option><option value="2">2+ open (Blocked by cap)</option></select></div>
+</div>
+<div class="small mut" id="stockInfo" style="margin-top:10px"></div>
+</div>
+
+<div class="card">
+<h2>2. V4-B Sizing Output</h2>
+<div class="kpis" style="margin-bottom:10px">
+<div class="card kpi"><div class="l">Final Allowed Qty</div><div class="v" id="oQty">—</div><div class="small mut" id="oBind">—</div></div>
+<div class="card kpi"><div class="l">Capital Deployed</div><div class="v" id="oVal">—</div><div class="small mut" id="oWt">—</div></div>
+<div class="card kpi"><div class="l">Initial Stop-Loss</div><div class="v" id="oStop">—</div><div class="small mut" id="oDist">—</div></div>
+<div class="card kpi"><div class="l">Max Loss at Stop</div><div class="v" id="oLoss">—</div><div class="small mut" id="oLossPct">—</div></div>
+</div>
+<div class="dg" id="oGrid"></div>
+</div>
+</div>
+
+<div class="card">
+<h2>3. Pre-Trade V4-B Rule Gate Checklist</h2>
+<div class="list" id="gates"></div>
+</div>
+</main></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=2)=>v==null||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const inr=(v,d=0)=>v==null||!Number.isFinite(Number(v))?'—':'₹'+fmt(v,d);
+const LS={get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(_){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
+const CK='v4bCalcPrefsV1';
+let rows=[],meta={},picked=null;
+
+function savePrefs(){
+ LS.set(CK,{eq:+$('cEquity').value,rk:+$('cRisk').value,cp:+$('cCap').value,am:+$('cAtrMult').value});
+}
+function loadPrefs(){
+ const p=LS.get(CK,null);if(!p)return;
+ if(p.eq>0)$('cEquity').value=p.eq;
+ if(p.rk>0)$('cRisk').value=p.rk;
+ if(p.cp>0)$('cCap').value=p.cp;
+ if(p.am>0)$('cAtrMult').value=p.am;
+}
+
+function calc(){
+ savePrefs();
+ const eq=Math.max(0,+$('cEquity').value||0);
+ const rk=Math.max(0,+$('cRisk').value||0);
+ const cp=Math.max(0,+$('cCap').value||0);
+ const am=Math.max(0.1,+$('cAtrMult').value||2.5);
+ const sClose=Math.max(0,+$('cClose').value||0);
+ const entry=Math.max(0,+$('cEntry').value||0);
+ const atr=Math.max(0,+$('cAtr').value||0);
+ const secOpen=+$('cSecOpen').value||0;
+
+ const riskPerShare=atr*am;
+ const stopPx=Math.max(0,entry-riskPerShare);
+ const stopDistPct=entry>0?(riskPerShare/entry)*100:0;
+ const atrPct=entry>0?(atr/entry)*100:0;
+ const maxEntry=sClose>0?sClose*1.015:0;
+ const gapPct=sClose>0?((entry/sClose)-1)*100:0;
+
+ const riskBudget=eq*(rk/100);
+ const capBudget=eq*(cp/100);
+ const qtyRisk=riskPerShare>0?Math.floor(riskBudget/riskPerShare):0;
+ const qtyCap=entry>0?Math.floor(capBudget/entry):0;
+ const qty=Math.max(0,Math.min(qtyRisk,qtyCap));
+ const binding=qty===0?'Invalid inputs':(qtyCap<qtyRisk?`Capped by ${cp}% max weight`:`Sized by ${rk}% ATR risk`);
+
+ const posVal=qty*entry;
+ const wtPct=eq>0?(posVal/eq)*100:0;
+ const maxLoss=qty*riskPerShare;
+ const maxLossPct=eq>0?(maxLoss/eq)*100:0;
+ const estCost=posVal*0.0025;
+ const chandStop=Math.max(0,entry-3.0*atr);
+
+ $('oQty').textContent=fmt(qty,0)+' sh';
+ $('oBind').textContent=binding;
+ $('oVal').textContent=inr(posVal);
+ $('oWt').textContent=`${fmt(wtPct,2)}% of capital (cap ${fmt(cp,1)}%)`;
+ $('oStop').textContent=inr(stopPx,2);
+ $('oDist').textContent=`-${fmt(stopDistPct,2)}% (${am}× ATR14)`;
+ $('oLoss').innerHTML=`<span class="neg">${inr(maxLoss)}</span>`;
+ $('oLossPct').textContent=`${fmt(maxLossPct,2)}% of capital`;
+
+ const g=[
+  ['Risk-Based Qty',`${fmt(qtyRisk,0)} sh`],
+  ['Weight-Cap Qty',`${fmt(qtyCap,0)} sh`],
+  ['Risk / Share',inr(riskPerShare,2)],
+  ['ATR% (Volatility)',`${fmt(atrPct,2)}%`],
+  ['Max Entry (+1.5%)',inr(maxEntry,2)],
+  ['Planned Gap vs Close',`${gapPct>0?'+':''}${fmt(gapPct,2)}%`],
+  ['1R / 2R / 3R Targets',`${inr(entry+riskPerShare,1)} / ${inr(entry+2*riskPerShare,1)} / ${inr(entry+3*riskPerShare,1)}`],
+  ['Chandelier Ref (3× ATR)',inr(chandStop,2)],
+  ['Est. 25 bps RT Cost',inr(estCost,0)],
+  ['Max Hold Horizon','40 trading days']
+ ];
+ $('oGrid').innerHTML=g.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+
+ const gates=[];
+ const reg=meta.market_regime_bull;
+ if(reg!=null)gates.push([reg?'ok':'bad','Market Regime (NIFTY > EMA50)',reg?'Bull regime active — entries allowed':'Bear/Chop regime — V4-B blocks new entries',reg?'PASS':'BLOCK']);
+ const br=meta.universe_breadth_ema50_pct;
+ if(br!=null){const ok=Number(br)>=45;gates.push([ok?'ok':'bad','Universe Breadth (≥ 45% > EMA50)',`${fmt(br,1)}% of universe above EMA50`,ok?'PASS':'BLOCK'])}
+ const gapOk=sClose<=0||entry<=maxEntry+1e-6;
+ gates.push([gapOk?'ok':'bad','Next-Open Gap-Up Cap (≤ +1.5%)',`Planned ₹${fmt(entry)} vs max ₹${fmt(maxEntry)} (${gapPct>0?'+':''}${fmt(gapPct,2)}%)`,gapOk?'PASS':'SKIP']);
+ const volOk=atrPct<=5.5;
+ gates.push([volOk?'ok':'bad','Tail-Risk Volatility Cap (ATR% ≤ 5.5%)',`Current ATR% is ${fmt(atrPct,2)}%`,volOk?'PASS':'BLOCK']);
+ const secOk=secOpen<2;
+ gates.push([secOk?'ok':'bad','Sector Diversification (Max 2 / Sector)',`${secOpen} open position(s) currently in this sector`,secOk?'PASS':'BLOCK']);
+ if(picked){
+  const rkOk=picked.mom_sharpe_pct_rank!=null&&Number(picked.mom_sharpe_pct_rank)>=0.75;
+  gates.push([rkOk?'ok':'warn','Sharpe-Momentum Rank (Top 25%)',picked.mom_sharpe_pct_rank==null?'Not available':`Percentile: ${fmt(Number(picked.mom_sharpe_pct_rank)*100,1)}% (${picked.setup_detail||picked.setup})`,rkOk?'PASS':'CHECK']);
+  const earnBlk=Boolean(picked.earnings_blackout)||(picked.days_to_earnings!=null&&Number(picked.days_to_earnings)>=0&&Number(picked.days_to_earnings)<=3);
+  const earnSub=picked.next_earnings_date?`Next earnings: ${picked.next_earnings_date} (${picked.days_to_earnings}d)`:'No upcoming earnings within 3d window';
+  gates.push([earnBlk?'bad':'ok','Earnings Blackout Guard (> 3d)',earnSub,earnBlk?'BLOCK':'PASS']);
+ }
+ $('gates').innerHTML=gates.map(([cls,title,sub,tag])=>`<div class="item" style="cursor:default"><span><span class="n">${esc(title)}</span><br><span class="mut small">${esc(sub)}</span></span><span class="badge ${cls}">${esc(tag)}</span></div>`).join('');
+}
+
+$('symPick').addEventListener('change',()=>{
+ const sym=$('symPick').value;
+ picked=rows.find(r=>r.symbol===sym)||null;
+ if(picked){
+  $('cClose').value=Number(picked.close||0).toFixed(2);
+  $('cEntry').value=Number(picked.close||0).toFixed(2);
+  $('cAtr').value=Number(picked.atr14||0).toFixed(2);
+  $('stockInfo').innerHTML=`Loaded <b>${esc(picked.symbol)}</b> (${esc(picked.name||'')}) · ${esc(picked.detailed_sector||picked.sector||'Unclassified')} · <b>${esc(picked.priority_status)}</b> (${fmt(picked.priority_score,1)}) · ${esc(picked.setup_detail||picked.setup)}`;
+ }else{
+  $('stockInfo').textContent='';
+ }
+ calc();
+});
+
+['cEquity','cRisk','cCap','cAtrMult','cClose','cEntry','cAtr','cSecOpen'].forEach(id=>$(id).addEventListener('input',calc));
+$('resetBtn').addEventListener('click',()=>{
+ $('cEquity').value=1000000;$('cRisk').value=1.0;$('cCap').value=15.0;$('cAtrMult').value=2.5;$('cSecOpen').value='0';
+ calc();
+});
+
+async function load(){
+ loadPrefs();
+ try{
+  const r=await fetch('../technical/latest.json?t='+Date.now());
+  if(r.ok){
+   const d=await r.json();
+   rows=d.ranked||[];meta=d.metadata||{};
+   const reg=meta.market_regime_bull==null?'':` · <span class="badge ${meta.market_regime_bull?'ok':'bad'}">NIFTY ${meta.market_regime_bull?'Bull':'Bear/Chop'}</span>`;
+   const br=meta.universe_breadth_ema50_pct==null?'':` <span class="badge ${Number(meta.universe_breadth_ema50_pct)>=45?'ok':'warn'}">Breadth ${fmt(meta.universe_breadth_ema50_pct,1)}%</span>`;
+   $('meta').innerHTML=`Live screener data: ${esc(meta.market_data_date||'—')}${reg}${br}`;
+   const pri=rows.filter(x=>x.priority_status==='Priority');
+   const rest=rows.filter(x=>x.priority_status!=='Priority').slice(0,150);
+   let opts='<option value="">— Manual input (or pick from latest technical screen) —</option>';
+   if(pri.length)opts+='<optgroup label="Priority Setups">'+pri.map(x=>`<option value="${esc(x.symbol)}">${esc(x.symbol)} — ${esc(x.setup_detail||x.setup)} (₹${fmt(x.close)})</option>`).join('')+'</optgroup>';
+   if(rest.length)opts+='<optgroup label="Other Screened Stocks">'+rest.map(x=>`<option value="${esc(x.symbol)}">${esc(x.symbol)} — ₹${fmt(x.close)}</option>`).join('')+'</optgroup>';
+   $('symPick').innerHTML=opts;
+   const qs=new URLSearchParams(location.search).get('s');
+   if(qs){
+    const target=qs.toUpperCase().endsWith('.NS')?qs.toUpperCase():qs.toUpperCase()+'.NS';
+    if(rows.some(x=>x.symbol===target)){$('symPick').value=target;$('symPick').dispatchEvent(new Event('change'));return}
+   }
+  }
+ }catch(_){}
+ calc();
+}
+load();
+})();
+</script></body></html>

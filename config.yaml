@@ -1,0 +1,68 @@
+# Independent technical screener settings. All market-cap amounts are INR.
+universe:
+  region: in
+  exchange: NSI
+  min_market_cap_inr: 50000000000   # ₹5,000 crore
+  page_size: 250
+  max_pages: 50
+
+market_data:
+  benchmark: "^NSEI"
+  history_period: "2y"
+  interval: "1d"
+  batch_size: 30
+  max_stale_calendar_days: 5
+  min_history_bars: 210
+  max_download_failure_pct: 40
+
+screen:
+  volume_ratio_min: 1.2
+  pullback_to_ema20_max_pct: 3.0
+  relative_strength_lookback: 63
+  relative_strength_long_lookback: 126
+  breakout_lookback: 20
+  leader_breakout_lookback: 55
+  obv_lookback: 20
+  min_score_to_highlight: 5
+  # V4-B Quant Pre-Move parameters (9-year NSE multi-cycle validated: 2017-2026)
+  leader_rs_63_min: 1.05
+  leader_rs_126_min: 1.05
+  leader_max_dist_52w_high_pct: -20.0
+  rsi2_dip_max: 20.0
+  rsi2_dip_ret3d_max_pct: -1.5
+  rsi2_dip_vol_ratio_max: 1.2
+  quiet_pullback_vol_dryup_max: 0.85
+  leader_breakout_rs_63_min: 1.10
+  leader_breakout_max_range_10d_pct: 11.0
+  leader_breakout_max_1d_pct: 6.0
+
+# Review-priority gates. These do NOT change the book-based score out of 10.
+priority:
+  min_book_score: 6
+  min_average_daily_traded_value_inr: 100000000  # ₹10 crore/day 20-day average
+  min_relative_strength_ratio_63: 1.0            # baseline floor; cross-sectional Sharpe-momentum drives V4 ranking
+  min_mom_sharpe_percentile: 0.75                # Cross-sectional Top 25% Sharpe-weighted momentum
+  max_atr_pct: 5.5                               # Tail-risk volatility cap (ATR14 / Close <= 5.5%)
+  min_universe_breadth_ema50_pct: 45.0           # Internal market breadth (% of universe > EMA50 >= 45%)
+  max_priority_per_sector: 2                     # Diversification cap (max 2 Priority slots per sector)
+  max_entry_gap_up_pct: 1.5                      # Skip next-morning opens gapping > 1.5% above close
+  min_adx: 15
+  min_rsi: 40
+  max_rsi: 72
+  min_ema20_distance_pct: -4.0
+  max_ema20_distance_pct: 7.5
+  breakout_min_volume_ratio: 1.5
+  min_priority_score: 78
+  require_bull_regime: true                      # NIFTY 50 > EMA50 & EMA20 >= EMA50
+  block_earnings_blackout_days: 3                # Block/flag new Priority entries within 3 days of earnings
+
+risk:
+  account_equity_inr: null
+  risk_pct_per_trade: 1.0
+  atr_stop_multiple: 2.5                         # 9-year validated swing stop (pair with Chandelier trail)
+  max_position_weight_pct: 15.0                  # Single-stock position cap
+
+output:
+  directory: "outputs"
+  keep_daily_archive: false
+  site_url: "https://karmanaik.github.io/Screener_v2/technical"
