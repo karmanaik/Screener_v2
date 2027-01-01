@@ -1,8 +1,8 @@
 {
   "version": "v4-b-paper-1.1",
   "created_at_utc": "2026-12-27T08:51:07Z",
-  "updated_at_utc": "2026-12-31T13:57:03Z",
-  "last_processed_date": "2026-12-31",
+  "updated_at_utc": "2027-01-01T13:54:55Z",
+  "last_processed_date": "2027-01-01",
   "config": {
     "strategy_name": "V4-B Quant Pre-Move (Top 25% Sharpe + RSI2 Dip + Breadth>=45%)",
     "initial_capital_inr": 1000000.0,
@@ -24,9 +24,9 @@
     "drawdown_throttle_risk_scale": 0.5,
     "drawdown_throttle_weight_cap_pct": 10.0
   },
-  "cash_inr": 1000714.46,
-  "cash_sweep_earned_inr": 714.46,
-  "peak_equity_inr": 1000714.46,
+  "cash_inr": 1000952.73,
+  "cash_sweep_earned_inr": 952.73,
+  "peak_equity_inr": 1000952.73,
   "current_drawdown_pct": 0.0,
   "drawdown_throttle_active": false,
   "effective_risk_pct": 1.0,
@@ -92,22 +92,36 @@
       "breadth_pct": 37.0,
       "drawdown_pct": 0.0,
       "throttled": false
+    },
+    {
+      "date": "2027-01-01",
+      "equity": 1000952.73,
+      "equity_ex_sweep": 1000000.0,
+      "cash": 1000952.73,
+      "invested_value": 0,
+      "invested_pct": 0.0,
+      "open_positions": 0,
+      "nifty_close": 25275.5,
+      "regime_bull": true,
+      "breadth_pct": 35.8,
+      "drawdown_pct": 0.0,
+      "throttled": false
     }
   ],
   "stats": {
-    "equity_inr": 1000714.46,
+    "equity_inr": 1000952.73,
     "equity_ex_sweep_inr": 1000000.0,
     "invested_value_inr": 0,
     "invested_pct": 0.0,
     "avg_invested_pct": 0.0,
-    "total_return_pct": 0.07,
+    "total_return_pct": 0.1,
     "total_return_ex_sweep_pct": 0.0,
     "realized_pnl_inr": 0,
     "unrealized_pnl_inr": 0,
-    "cash_sweep_earned_inr": 714.46,
+    "cash_sweep_earned_inr": 952.73,
     "cagr_pct": null,
     "max_drawdown_pct": 0.0,
-    "sharpe_ratio": null,
+    "sharpe_ratio": 28.4,
     "calmar_ratio": null,
     "total_trades": 0,
     "winning_trades": 0,
@@ -116,8 +130,8 @@
     "profit_factor": null,
     "avg_trade_pct": null,
     "avg_hold_days": null,
-    "nifty_return_pct": -0.32,
-    "alpha_vs_nifty_pct": 0.39
+    "nifty_return_pct": -0.45,
+    "alpha_vs_nifty_pct": 0.55
   },
   "analytics": {
     "monthly_returns": [
@@ -127,19 +141,26 @@
           "12": 0.07
         },
         "ytd_pct": 0.07
+      },
+      {
+        "year": 2027,
+        "months": {
+          "1": 0.02
+        },
+        "ytd_pct": 0.02
       }
     ],
     "exit_attribution": [],
     "sector_attribution": [],
     "regime_attribution": {
-      "bull_days": 4,
+      "bull_days": 5,
       "bear_days": 0,
       "avg_invested_bull_pct": 0.0,
       "avg_invested_bear_pct": null,
-      "bull_cum_return_pct": 0.07,
+      "bull_cum_return_pct": 0.1,
       "bear_cum_return_pct": null
     }
   },
   "market_regime_bull": true,
-  "universe_breadth_ema50_pct": 37.0
+  "universe_breadth_ema50_pct": 35.8
 }
